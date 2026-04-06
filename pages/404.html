@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 – Seite nicht gefunden | NobleFrame</title>
+    
+    <meta name="description" content="Die angeforderte Seite konnte nicht gefunden werden.">
+    <meta name="robots" content="noindex, follow">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --gold-light: #FFD700;
+            --black: #0a0a0a;
+            --white: #f5f5f5;
+            --text-muted: #8a8a8a;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--black);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Background effects */
+        body::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(212, 175, 55, 0.03) 0%, transparent 50%);
+            animation: rotate 60s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .error-container {
+            position: relative;
+            z-index: 1;
+            max-width: 600px;
+        }
+        
+        .error-code {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(120px, 25vw, 200px);
+            font-weight: 300;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 40px rgba(212, 175, 55, 0.3));
+            margin-bottom: 20px;
+            animation: pulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { filter: drop-shadow(0 0 40px rgba(212, 175, 55, 0.3)); }
+            50% { filter: drop-shadow(0 0 60px rgba(212, 175, 55, 0.5)); }
+        }
+        
+        .error-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(24px, 5vw, 36px);
+            font-weight: 400;
+            margin-bottom: 16px;
+            letter-spacing: 2px;
+        }
+        
+        .error-message {
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1.7;
+            margin-bottom: 40px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .error-actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+            color: var(--black);
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.4);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(212, 175, 55, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        /* Glitch effect on hover */
+        .glitch-hover:hover {
+            animation: glitch 0.3s ease;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        /* Binary decoration */
+        .binary-decoration {
+            position: absolute;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: rgba(212, 175, 55, 0.1);
+            user-select: none;
+            pointer-events: none;
+        }
+        
+        .binary-1 { top: 10%; left: 10%; animation: float 8s ease-in-out infinite; }
+        .binary-2 { top: 20%; right: 15%; animation: float 10s ease-in-out infinite 1s; }
+        .binary-3 { bottom: 15%; left: 20%; animation: float 9s ease-in-out infinite 2s; }
+        .binary-4 { bottom: 25%; right: 10%; animation: float 11s ease-in-out infinite 0.5s; }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.1; }
+            50% { transform: translateY(-20px) rotate(5deg); opacity: 0.2; }
+        }
+        
+        @media (max-width: 480px) {
+            .error-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Binary decorations -->
+    <div class="binary-decoration binary-1">01001110 01101111</div>
+    <div class="binary-decoration binary-2">01100010 01101100</div>
+    <div class="binary-decoration binary-3">01100101 01000110</div>
+    <div class="binary-decoration binary-4">01110010 01100001</div>
+
+    <div class="error-container">
+        <div class="error-code glitch-hover">404</div>
+        <h1 class="error-title">Seite nicht gefunden</h1>
+        <p class="error-message">
+            Die angeforderte Seite existiert nicht oder wurde verschoben. 
+            Überprüfen Sie die URL oder navigieren Sie zurück zur Startseite.
+        </p>
+        <div class="error-actions">
+            <a href="index.html" class="btn btn-primary">← Zurück zur Startseite</a>
+            <a href="pages/kontakt.html" class="btn btn-secondary">Kontakt aufnehmen</a>
+        </div>
+    </div>
+</body>
+</html>

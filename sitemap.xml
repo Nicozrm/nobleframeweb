@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+                            http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+    <!-- Homepage -->
+    <url>
+        <loc>https://nobleframe.de/</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>1.00</priority>
+        <changefreq>weekly</changefreq>
+        <xhtml:link rel="alternate" hreflang="de" href="https://nobleframe.de/" />
+    </url>
+
+    <!-- Hauptseiten -->
+    <url>
+        <loc>https://nobleframe.de/pages/about.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.80</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/team.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.70</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/kompetenzen.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.90</priority>
+        <changefreq>weekly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/referenzen.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.80</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/portfolio.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.80</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/showcase.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.70</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/kontakt.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.90</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/tools.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.60</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/labs.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.60</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/faq.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.70</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/karriere.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.60</priority>
+        <changefreq>monthly</changefreq>
+    </url>
+
+    <!-- Rechtliche Seiten (niedrigere Priorität) -->
+    <url>
+        <loc>https://nobleframe.de/pages/impressum.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.30</priority>
+        <changefreq>yearly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/datenschutz.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.30</priority>
+        <changefreq>yearly</changefreq>
+    </url>
+
+    <url>
+        <loc>https://nobleframe.de/pages/agb.html</loc>
+        <lastmod>2026-04-06</lastmod>
+        <priority>0.30</priority>
+        <changefreq>yearly</changefreq>
+    </url>
+
+</urlset>

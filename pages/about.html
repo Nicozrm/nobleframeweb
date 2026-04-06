@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Über uns – NobleFrame | Premium Digital Atelier</title>
+    
+    <meta name="description" content="Lernen Sie NobleFrame kennen. Seit 2025 entwickeln wir maßgeschneiderte Digital-Lösungen mit Leidenschaft für Design und Technologie.">
+    <link rel="canonical" href="https://nobleframe.de/pages/about.html">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="Über uns – NobleFrame">
+    <meta property="og:description" content="Das Team hinter NobleFrame. Digital Excellence aus Leidenschaft.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://nobleframe.de/pages/about.html">
+    <meta property="og:image" content="https://nobleframe.de/images/og-image.jpg">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/styles.css">
+    
+    <style>
+        .page-header {
+            padding: 160px 40px 80px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .page-header h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(48px, 10vw, 80px);
+            font-weight: 300;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .page-header p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .about-section {
+            padding: 80px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+        
+        .about-content h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 42px;
+            font-weight: 400;
+            margin-bottom: 24px;
+            color: var(--gold);
+        }
+        
+        .about-content p {
+            color: var(--text-secondary);
+            font-size: 17px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        
+        .about-image {
+            position: relative;
+        }
+        
+        .about-image-frame {
+            border: 1px solid var(--line);
+            padding: 20px;
+            position: relative;
+        }
+        
+        .about-image-frame::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 1px solid var(--line);
+            pointer-events: none;
+        }
+        
+        .about-image img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .values-section {
+            padding: 100px 40px;
+            background: var(--bg-secondary);
+        }
+        
+        .values-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 32px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .value-card {
+            text-align: center;
+            padding: 40px 24px;
+            border: 1px solid var(--line);
+            transition: all 0.3s ease;
+        }
+        
+        .value-card:hover {
+            border-color: var(--line-hover);
+            transform: translateY(-4px);
+        }
+        
+        .value-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 20px;
+        }
+        
+        .value-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .value-card h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            color: var(--gold);
+            margin-bottom: 12px;
+        }
+        
+        .value-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        
+        .timeline-section {
+            padding: 100px 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .timeline-section h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 42px;
+            text-align: center;
+            margin-bottom: 60px;
+            color: var(--gold);
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: var(--line);
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-bottom: 48px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -44px;
+            top: 4px;
+            width: 9px;
+            height: 9px;
+            background: var(--gold);
+            border-radius: 50%;
+        }
+        
+        .timeline-year {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+        
+        .timeline-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .timeline-desc {
+            color: var(--text-muted);
+        }
+        
+        @media (max-width: 968px) {
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 48px;
+            }
+            
+            .values-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .values-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <header class="nav-wrapper" id="navWrapper">
+        <nav class="nav-main" role="navigation" aria-label="Hauptnavigation">
+            <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                        <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                        <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                        <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                    </svg>
+                </div>
+                <span class="logo-text">NobleFrame</span>
+            </a>
+            
+            <div class="nav-spacer"></div>
+            
+            <a href="kontakt.html" class="nav-cta">Projekt starten</a>
+        </nav>
+    </header>
+    
+    <!-- Page Header -->
+    <section class="page-header">
+        <h1>Über uns</h1>
+        <p>Wir sind NobleFrame — ein Team aus Designern, Entwicklern und Strategen, das gemeinsam außergewöhnliche digitale Erlebnisse schafft.</p>
+    </section>
+    
+    <!-- About Content -->
+    <section class="about-section">
+        <div class="about-grid">
+            <div class="about-content">
+                <h2>Unsere Geschichte</h2>
+                <p>NobleFrame wurde 2025 mit einer klaren Vision gegründet: Digital Excellence zu schaffen, die nicht nur funktioniert, sondern begeistert. Wir glauben, dass hinter jedem erfolgreichen Projekt eine durchdachte Strategie, präzise Umsetzung und echte Leidenschaft steckt.</p>
+                <p>Unser Name ist Programm — "Noble" steht für edles Design und hohe Qualität, "Frame" für den Rahmen, den wir für Ihre digitale Präsenz schaffen. Gold und Schwarz sind unsere Farben: Zeitlos, elegant, mächtig.</p>
+                <p>Wir arbeiten nicht für Kunden, sondern mit Partnern. Ihr Erfolg ist unser Erfolg. Deshalb hören wir zuerst zu, verstehen Ihre Vision und entwickeln dann Lösungen, die perfekt passen — nicht nur technisch, sondern auch menschlich.</p>
+            </div>
+            <div class="about-image">
+                <div class="about-image-frame">
+                    <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=85" alt="Das NobleFrame Team bei der Arbeit" loading="lazy">
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Values -->
+    <section class="values-section">
+        <div class="values-grid">
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M28 4L32 24H52L36 36L42 56L28 44L14 56L20 36L4 24H24L28 4Z" stroke="#D4AF37" stroke-width="1.5" fill="none"/>
+                        <circle cx="28" cy="28" r="4" fill="#D4AF37"/>
+                    </svg>
+                </div>
+                <h3>Exzellenz</h3>
+                <p>Wir akzeptieren nur das Beste. Jede Zeile Code, jedes Pixel Design wird mit höchster Präzision erstellt.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="8" y="8" width="40" height="40" stroke="#D4AF37" stroke-width="1.5" rx="4"/>
+                        <circle cx="28" cy="28" r="10" stroke="#D4AF37" stroke-width="1.5"/>
+                        <circle cx="28" cy="28" r="4" fill="#D4AF37"/>
+                    </svg>
+                </div>
+                <h3>Partnerschaft</h3>
+                <p>Wir sind keine Agentur, die einfach liefert. Wir sind Partner, die mitdenken und gemeinsam wachsen.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M28 4L52 28L28 52L4 28L28 4Z" stroke="#D4AF37" stroke-width="1.5" fill="none"/>
+                        <path d="M28 16L40 28L28 40L16 28L28 16Z" stroke="#D4AF37" stroke-width="1"/>
+                        <circle cx="28" cy="28" r="3" fill="#D4AF37"/>
+                    </svg>
+                </div>
+                <h3>Innovation</h3>
+                <p>Technologie entwickelt sich ständig weiter. Wir bleiben am Puls der Zeit und setzen neue Maßstäbe.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="28" cy="28" r="24" stroke="#D4AF37" stroke-width="1.5"/>
+                        <path d="M28 12V28L38 38" stroke="#D4AF37" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="28" cy="28" r="6" stroke="#D4AF37" stroke-width="1"/>
+                    </svg>
+                </div>
+                <h3>Integrität</h3>
+                <p>Transparenz, Ehrlichkeit und Verlässlichkeit sind die Grundlage jeder unserer Partnerschaften.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Timeline -->
+    <section class="timeline-section">
+        <h2>Unsere Reise</h2>
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-year">2025</div>
+                <div class="timeline-title">Die Gründung</div>
+                <div class="timeline-desc">NobleFrame wird geboren — mit der Vision, digitale Exzellenz neu zu definieren.</div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-year">2025</div>
+                <div class="timeline-title">Erste Projekte</div>
+                <div class="timeline-desc">Die ersten Websites und E-Commerce-Lösungen gehen live. Die Kunden begeistert.</div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-year">2026</div>
+                <div class="timeline-title">Wachstum</div>
+                <div class="timeline-desc">Das Team wächst, das Portfolio erweitert sich. Neue Technologien, neue Möglichkeiten.</div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-year">Zukunft</div>
+                <div class="timeline-title">Ihr Projekt?</div>
+                <div class="timeline-desc">Die nächste Erfolgsgeschichte könnte die Ihre sein. Lassen Sie uns gemeinsam etwas Großartiges schaffen.</div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                            <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                            <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                            <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                        </svg>
+                    </div>
+                    <span class="logo-text">NobleFrame</span>
+                </a>
+                <p class="footer-tagline">Premium Digital Atelier</p>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <a href="../index.html">Startseite</a>
+                <a href="about.html">Über uns</a>
+                <a href="kompetenzen.html">Kompetenzen</a>
+                <a href="portfolio.html">Portfolio</a>
+                <a href="kontakt.html">Kontakt</a>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Rechtliches</h4>
+                <a href="impressum.html">Impressum</a>
+                <a href="datenschutz.html">Datenschutz</a>
+                <a href="agb.html">AGB</a>
+            </div>
+            
+            <div class="footer-contact">
+                <h4>Kontakt</h4>
+                <p>📧 info@nobleframe.com</p>
+                <p>📱 +49 152 92612795</p>
+                <div class="footer-social">
+                    <a href="#" class="social-link" aria-label="Instagram">IG</a>
+                    <a href="#" class="social-link" aria-label="X (Twitter)">X</a>
+                    <a href="#" class="social-link" aria-label="LinkedIn">LI</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p>&copy; 2025 NobleFrame. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+    
+    <script src="../js/main.js"></script>
+</body>
+</html>

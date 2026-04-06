@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kontakt – NobleFrame | Lassen Sie uns sprechen</title>
+    
+    <meta name="description" content="Haben Sie ein Projekt im Kopf? Kontaktieren Sie NobleFrame für ein kostenloses Erstgespräch. Wir freuen uns auf Ihre Nachricht.">
+    <link rel="canonical" href="https://nobleframe.de/pages/kontakt.html">
+    
+    <meta property="og:title" content="Kontakt – NobleFrame">
+    <meta property="og:description" content="Lassen Sie uns über Ihr Projekt sprechen.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://nobleframe.de/pages/kontakt.html">
+    <meta property="og:image" content="https://nobleframe.de/images/og-image.jpg">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/styles.css">
+    
+    <style>
+        .page-header {
+            padding: 160px 40px 60px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .page-header h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(48px, 10vw, 80px);
+            font-weight: 300;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .page-header p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .contact-section {
+            padding: 60px 40px 100px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+        }
+        
+        .contact-form-wrapper h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 32px;
+            color: var(--gold);
+            margin-bottom: 32px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+        
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            accent-color: var(--gold);
+        }
+        
+        .checkbox-group label {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        
+        .checkbox-group a {
+            color: var(--gold);
+            text-decoration: underline;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.4);
+        }
+        
+        .contact-info h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 32px;
+            color: var(--gold);
+            margin-bottom: 32px;
+        }
+        
+        .contact-method {
+            margin-bottom: 40px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid var(--line);
+        }
+        
+        .contact-method:last-of-type {
+            border-bottom: none;
+        }
+        
+        .contact-method h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        
+        .contact-method p,
+        .contact-method a {
+            font-size: 20px;
+            color: var(--text-primary);
+        }
+        
+        .contact-method a:hover {
+            color: var(--gold);
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .social-links a {
+            width: 48px;
+            height: 48px;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .social-links a:hover {
+            border-color: var(--gold);
+            background: rgba(212, 175, 55, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .availability-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 100px;
+            margin-top: 32px;
+        }
+        
+        .availability-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .availability-badge span {
+            font-size: 14px;
+            color: #10b981;
+        }
+        
+        .faq-preview {
+            padding: 100px 40px;
+            background: var(--bg-secondary);
+        }
+        
+        .faq-preview h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 42px;
+            text-align: center;
+            color: var(--gold);
+            margin-bottom: 60px;
+        }
+        
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 32px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .faq-item {
+            padding: 32px;
+            border: 1px solid var(--line);
+        }
+        
+        .faq-item h3 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+        
+        .faq-item p {
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        
+        @media (max-width: 968px) {
+            .contact-grid {
+                grid-template-columns: 1fr;
+                gap: 60px;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .faq-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <header class="nav-wrapper" id="navWrapper">
+        <nav class="nav-main" role="navigation" aria-label="Hauptnavigation">
+            <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                        <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                        <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                        <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                    </svg>
+                </div>
+                <span class="logo-text">NobleFrame</span>
+            </a>
+            
+            <div class="nav-spacer"></div>
+            
+            <a href="kontakt.html" class="nav-cta">Projekt starten</a>
+        </nav>
+    </header>
+    
+    <!-- Page Header -->
+    <section class="page-header">
+        <h1>Kontakt</h1>
+        <p>Haben Sie ein Projekt im Kopf? Lassen Sie uns darüber sprechen. Wir freuen uns auf Ihre Nachricht.</p>
+    </section>
+    
+    <!-- Contact Section -->
+    <section class="contact-section">
+        <div class="contact-grid">
+            <!-- Contact Form -->
+            <div class="contact-form-wrapper">
+                <h2>Schreiben Sie uns</h2>
+                
+                <form id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+                    <input type="hidden" name="form-name" value="contact">
+                    <p style="display: none;">
+                        <label>Don't fill this out: <input name="bot-field"></label>
+                    </p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Name *</label>
+                            <input type="text" id="name" name="name" required placeholder="Ihr Name">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">E-Mail *</label>
+                            <input type="email" id="email" name="email" required placeholder="ihre@email.de">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="company">Unternehmen</label>
+                        <input type="text" id="company" name="company" placeholder="Ihr Unternehmen">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="service">Service</label>
+                        <select id="service" name="service">
+                            <option value="">Bitte wählen...</option>
+                            <option value="webdesign">Website-Entwicklung</option>
+                            <option value="ecommerce">E-Commerce</option>
+                            <option value="design">UX/UI Design</option>
+                            <option value="strategy">Digitale Strategie</option>
+                            <option value="other">Sonstiges</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="message">Nachricht *</label>
+                        <textarea id="message" name="message" required placeholder="Erzählen Sie uns von Ihrem Projekt..."></textarea>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="privacy" name="privacy" required>
+                        <label for="privacy">
+                            Ich habe die <a href="datenschutz.html">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu. *
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">Nachricht senden</button>
+                </form>
+            </div>
+            
+            <!-- Contact Info -->
+            <div class="contact-info">
+                <h2>Direkter Kontakt</h2>
+                
+                <div class="contact-method">
+                    <h3>E-Mail</h3>
+                    <a href="mailto:info@nobleframe.com">info@nobleframe.com</a>
+                </div>
+                
+                <div class="contact-method">
+                    <h3>Telefon</h3>
+                    <a href="tel:+4915292612795">+49 152 92612795</a>
+                </div>
+                
+                <div class="contact-method">
+                    <h3>Social Media</h3>
+                    <div class="social-links">
+                        <a href="#" aria-label="Instagram">IG</a>
+                        <a href="#" aria-label="X (Twitter)">X</a>
+                        <a href="#" aria-label="LinkedIn">LI</a>
+                        <a href="#" aria-label="Dribbble">Dr</a>
+                    </div>
+                </div>
+                
+                <div class="availability-badge">
+                    <span>Aktuell verfügbar für neue Projekte</span>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- FAQ Preview -->
+    <section class="faq-preview">
+        <h2>Häufig gestellte Fragen</h2>
+        
+        <div class="faq-grid">
+            <div class="faq-item">
+                <h3>Wie läuft ein Projekt ab?</h3>
+                <p>Nach einem initialen Gespräch erstellen wir ein individuelles Angebot. Nach Freigabe beginnen wir mit Konzeption, Design und Entwicklung — immer in enger Absprache mit Ihnen.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Wie lange dauert ein Projekt?</h3>
+                <p>Je nach Umfang: Eine einfache Website dauert 2-4 Wochen, komplexe E-Commerce-Projekte 8-12 Wochen. Wir geben Ihnen vor Projektstart einen realistischen Zeitplan.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Wie viel kostet eine Website?</h3>
+                <p>Jedes Projekt ist individuell. Einfache Websites beginnen bei 5.000 €, komplexe E-Commerce-Lösungen bei 15.000 €. Wir erstellen Ihnen gerne ein unverbindliches Angebot.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Bieten Sie auch Support nach dem Launch an?</h3>
+                <p>Absolut! Wir bieten verschiedene Wartungs- und Support-Pakete an, damit Ihre Website immer sicher und aktuell bleibt.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                            <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                            <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                            <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                        </svg>
+                    </div>
+                    <span class="logo-text">NobleFrame</span>
+                </a>
+                <p class="footer-tagline">Premium Digital Atelier</p>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <a href="../index.html">Startseite</a>
+                <a href="about.html">Über uns</a>
+                <a href="kompetenzen.html">Kompetenzen</a>
+                <a href="portfolio.html">Portfolio</a>
+                <a href="kontakt.html">Kontakt</a>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Rechtliches</h4>
+                <a href="impressum.html">Impressum</a>
+                <a href="datenschutz.html">Datenschutz</a>
+                <a href="agb.html">AGB</a>
+            </div>
+            
+            <div class="footer-contact">
+                <h4>Kontakt</h4>
+                <p>📧 info@nobleframe.com</p>
+                <p>📱 +49 152 92612795</p>
+                <div class="footer-social">
+                    <a href="#" class="social-link" aria-label="Instagram">IG</a>
+                    <a href="#" class="social-link" aria-label="X (Twitter)">X</a>
+                    <a href="#" class="social-link" aria-label="LinkedIn">LI</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p>&copy; 2025 NobleFrame. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+    
+    <script src="../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio – NobleFrame | Ausgewählte Arbeiten</title>
+    <meta name="description" content="Entdecken Sie unsere ausgewählten Projekte. E-Commerce, Web-Plattformen und digitale Erlebnisse für anspruchsvolle Marken.">
+    <link rel="canonical" href="https://nobleframe.de/pages/portfolio.html">
+    
+    <meta property="og:title" content="Portfolio – NobleFrame">
+    <meta property="og:description" content="Ausgewählte Arbeiten aus dem Atelier.">
+    <meta property="og:type" content="website">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/extras.css">
+    <link rel="stylesheet" href="../css/wow-features.css"
+    
+    <style>
+        .portfolio-hero {
+            padding: 160px 40px 80px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .portfolio-hero h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(48px, 10vw, 80px);
+            font-weight: 300;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .portfolio-hero p {
+            color: var(--text-secondary);
+            font-size: 18px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .portfolio-grid {
+            padding: 60px 40px 120px;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 40px;
+        }
+        
+        .portfolio-card {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--bg-secondary);
+            border: 1px solid var(--line);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+        }
+        
+        .portfolio-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+        }
+        
+        .portfolio-visual {
+            aspect-ratio: 16/10;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Projekt 1: ATELIER KROOS - Abstrakte Gold-Geometrie */
+        .project-atelier .visual-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .project-atelier .gold-geometry {
+            width: 200px;
+            height: 200px;
+            position: relative;
+        }
+        
+        .project-atelier .gold-geometry::before,
+        .project-atelier .gold-geometry::after {
+            content: '';
+            position: absolute;
+            border: 2px solid var(--gold);
+        }
+        
+        .project-atelier .gold-geometry::before {
+            width: 100%;
+            height: 100%;
+            transform: rotate(45deg);
+        }
+        
+        .project-atelier .gold-geometry::after {
+            width: 60%;
+            height: 60%;
+            top: 20%;
+            left: 20%;
+            transform: rotate(22.5deg);
+        }
+        
+        .project-atelier .gold-geometry .center {
+            position: absolute;
+            width: 30%;
+            height: 30%;
+            top: 35%;
+            left: 35%;
+            background: radial-gradient(circle, var(--gold) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        
+        /* Projekt 2: WALD & WIESE - Organische Formen */
+        .project-wald .visual-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #0d1f0d 0%, #1a3a1a 50%, #0d1f0d 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .project-wald .organic-shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(40px);
+            opacity: 0.6;
+        }
+        
+        .project-wald .organic-shape:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: #D4AF37;
+            top: -50px;
+            right: -50px;
+        }
+        
+        .project-wald .organic-shape:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: #B8941F;
+            bottom: 20px;
+            left: 20px;
+        }
+        
+        .project-wald .organic-shape:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            background: #FFD700;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        /* Projekt 3: KUNSTHALLE - Brutalistische Typografie */
+        .project-kunst .visual-content {
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .project-kunst .brutalist-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 120px;
+            font-weight: 700;
+            color: transparent;
+            -webkit-text-stroke: 2px var(--gold);
+            line-height: 1;
+            letter-spacing: -5px;
+        }
+        
+        .project-kunst .brutalist-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--gold) 1px, transparent 1px),
+                linear-gradient(90deg, var(--gold) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.1;
+        }
+        
+        /* Projekt 4: MAISON NOIR - Luxuriöses Minimal */
+        .project-maison .visual-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .project-maison .luxury-frame {
+            width: 180px;
+            height: 240px;
+            border: 3px solid var(--gold);
+            position: relative;
+        }
+        
+        .project-maison .luxury-frame::before {
+            content: 'N';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 80px;
+            color: var(--gold);
+            font-weight: 300;
+        }
+        
+        .project-maison .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--gold);
+        }
+        
+        .project-maison .corner-tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+        .project-maison .corner-tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; }
+        .project-maison .corner-bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; }
+        .project-maison .corner-br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+        
+        /* Projekt 5: TECHNOLOGIE LAB - Futuristisch */
+        .project-lab .visual-content {
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .project-lab .tech-grid {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background-image: 
+                linear-gradient(rgba(212, 175, 55, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.3) 1px, transparent 1px);
+            background-size: 30px 30px;
+            transform: perspective(500px) rotateX(60deg);
+            transform-origin: center top;
+            animation: grid-move 20s linear infinite;
+        }
+        
+        @keyframes grid-move {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(30px); }
+        }
+        
+        .project-lab .tech-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border: 2px solid var(--gold);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.5);
+        }
+        
+        /* Projekt 6: KOOPERATIVE - Warm & Gemeinschaft */
+        .project-koop .visual-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2a1f1a 0%, #1a1510 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .project-koop .hands-circle {
+            width: 150px;
+            height: 150px;
+            border: 3px solid var(--gold);
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .project-koop .hands-circle::before,
+        .project-koop .hands-circle::after {
+            content: '';
+            position: absolute;
+            border: 2px solid var(--gold);
+            border-radius: 50%;
+        }
+        
+        .project-koop .hands-circle::before {
+            width: 200px;
+            height: 200px;
+            top: -25px;
+            left: -25px;
+            opacity: 0.5;
+        }
+        
+        .project-koop .hands-circle::after {
+            width: 250px;
+            height: 250px;
+            top: -50px;
+            left: -50px;
+            opacity: 0.25;
+        }
+        
+        .portfolio-info {
+            padding: 28px;
+        }
+        
+        .portfolio-tag {
+            display: inline-block;
+            padding: 6px 12px;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 20px;
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        
+        .portfolio-info h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        
+        .portfolio-info p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        
+        .portfolio-stats {
+            display: flex;
+            gap: 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+        
+        .portfolio-stat {
+            text-align: center;
+        }
+        
+        .portfolio-stat-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px;
+            color: var(--gold);
+            font-weight: 600;
+        }
+        
+        .portfolio-stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        @media (max-width: 768px) {
+            .portfolio-grid {
+                grid-template-columns: 1fr;
+                padding: 40px 20px;
+            }
+            
+            .portfolio-stats {
+                gap: 16px;
+            }
+            
+            .portfolio-stat-value {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <header class="nav-wrapper" id="navWrapper">
+        <nav class="nav-main" role="navigation" aria-label="Hauptnavigation">
+            <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                        <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                        <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                        <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                    </svg>
+                </div>
+                <span class="logo-text">NobleFrame</span>
+            </a>
+            
+            <div class="nav-spacer"></div>
+            
+            <a href="kontakt.html" class="nav-cta">Projekt starten</a>
+        </nav>
+    </header>
+    
+    <!-- Hero -->
+    <section class="portfolio-hero">
+        <h1>Ausgewählte Arbeiten</h1>
+        <p>Jedes Projekt erzählt eine Geschichte. Hier sind die, auf die wir besonders stolz sind.</p>
+    </section>
+    
+    <!-- Portfolio Grid -->
+    <section class="portfolio-grid">
+        
+        <!-- Projekt 1: ATELIER KROOS -->
+        <article class="portfolio-card project-atelier">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="gold-geometry">
+                        <div class="center"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">E-Commerce</span>
+                <h3>Atelier Kroos</h3>
+                <p>Premium Online-Boutique für nachhaltige Mode. Minimalistisches Design trifft auf komplexe Filter-Logik.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">+340%</div>
+                        <div class="portfolio-stat-label">Umsatz</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">1.2s</div>
+                        <div class="portfolio-stat-label">Ladezeit</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">4.9★</div>
+                        <div class="portfolio-stat-label">Bewertung</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Projekt 2: WALD & WIESE -->
+        <article class="portfolio-card project-wald">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="organic-shape"></div>
+                    <div class="organic-shape"></div>
+                    <div class="organic-shape"></div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">Markenauftritt</span>
+                <h3>Wald & Wiese</h3>
+                <p>Regionale Bio-Manufaktur aus dem Münsterland. Natürliche Ästhetik trifft digitale Präsenz.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">+280%</div>
+                        <div class="portfolio-stat-label">Traffic</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">68%</div>
+                        <div class="portfolio-stat-label">Mobile</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">0.8s</div>
+                        <div class="portfolio-stat-label">LCP</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Projekt 3: KUNSTHALLE -->
+        <article class="portfolio-card project-kunst">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="brutalist-grid"></div>
+                    <div class="brutalist-text">K</div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">Kultur</span>
+                <h3>Kunsthalle Münster</h3>
+                <p>Digitale Begleitung für zeitgenössische Kunst. Brutalistisches Design für kulturelle Inhalte.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">50K</div>
+                        <div class="portfolio-stat-label">Besucher/Monat</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">98%</div>
+                        <div class="portfolio-stat-label">Uptime</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">A+</div>
+                        <div class="portfolio-stat-label">Security</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Projekt 4: MAISON NOIR -->
+        <article class="portfolio-card project-maison">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="luxury-frame">
+                        <div class="corner corner-tl"></div>
+                        <div class="corner corner-tr"></div>
+                        <div class="corner corner-bl"></div>
+                        <div class="corner corner-br"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">Luxus</span>
+                <h3>Maison Noir</h3>
+                <p>Exklusive Parfumerie mit Augmented-Reality Duft-Explorer. Premium-Erlebnis auf höchstem Niveau.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">€2.4M</div>
+                        <div class="portfolio-stat-label">Umsatz</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">12%</div>
+                        <div class="portfolio-stat-label">Conversion</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">4.2s</div>
+                        <div class="portfolio-stat-label">Session</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Projekt 5: TECH LAB -->
+        <article class="portfolio-card project-lab">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="tech-grid"></div>
+                    <div class="tech-circle"></div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">SaaS</span>
+                <h3>Technologie Lab</h3>
+                <p>B2B-Plattform für industrielle Automation. Dashboard-Design für komplexe Datenvisualisierung.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">500+</div>
+                        <div class="portfolio-stat-label">Enterprise</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">99.9%</div>
+                        <div class="portfolio-stat-label">Uptime</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value"><50ms</div>
+                        <div class="portfolio-stat-label">API Latenz</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Projekt 6: KOOPERATIVE -->
+        <article class="portfolio-card project-koop">
+            <div class="portfolio-visual">
+                <div class="visual-content">
+                    <div class="hands-circle"></div>
+                </div>
+            </div>
+            <div class="portfolio-info">
+                <span class="portfolio-tag">Non-Profit</span>
+                <h3>Kooperative Zukunft</h3>
+                <p>Vernetzungsplattform für regionale Genossenschaften. Gemeinschaft digital gedacht.</p>
+                <div class="portfolio-stats">
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">120</div>
+                        <div class="portfolio-stat-label">Mitglieder</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">15K</div>
+                        <div class="portfolio-stat-label">Transaktionen</div>
+                    </div>
+                    <div class="portfolio-stat">
+                        <div class="portfolio-stat-value">0€</div>
+                        <div class="portfolio-stat-label">Provisionsfrei</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+        
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <a href="../index.html" class="logo" aria-label="NobleFrame Home">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect class="frame-outer" x="5" y="5" width="90" height="90"/>
+                            <rect class="frame-inner" x="25" y="25" width="50" height="50"/>
+                            <line class="frame-lines" x1="50" y1="5" x2="50" y2="95"/>
+                            <line class="frame-lines" x1="5" y1="50" x2="95" y2="50"/>
+                        </svg>
+                    </div>
+                    <span class="logo-text">NobleFrame</span>
+                </a>
+                <p class="footer-tagline">Premium Digital Atelier</p>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <a href="../index.html">Startseite</a>
+                <a href="about.html">Über uns</a>
+                <a href="kompetenzen.html">Kompetenzen</a>
+                <a href="portfolio.html">Portfolio</a>
+                <a href="kontakt.html">Kontakt</a>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Rechtliches</h4>
+                <a href="impressum.html">Impressum</a>
+                <a href="datenschutz.html">Datenschutz</a>
+                <a href="agb.html">AGB</a>
+            </div>
+            
+            <div class="footer-contact">
+                <h4>Kontakt</h4>
+                <p>📧 info@nobleframe.com</p>
+                <p>📱 +49 152 92612795</p>
+                <div class="footer-social">
+                    <a href="#" class="social-link" aria-label="Instagram">IG</a>
+                    <a href="#" class="social-link" aria-label="X (Twitter)">X</a>
+                    <a href="#" class="social-link" aria-label="LinkedIn">LI</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p>&copy; 2025 NobleFrame. Alle Rechte vorbehalten.</p>
+        </div>
+    </footer>
+    
+    <script src="../js/main.js"></script>
+    <script src="../js/wow-features.js"></script>
+</body>
+</html>
