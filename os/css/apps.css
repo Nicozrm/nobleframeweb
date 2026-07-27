@@ -742,6 +742,13 @@
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
   align-content: start;
+  /* The tiles hold an `aspect-ratio` image above a two-line caption. Left to
+     size themselves, the row and the stretched-to-fit tile resolve each
+     other's height circularly and settle short, clipping the second caption
+     line off the bottom of every tile. Stating that a row is as tall as its
+     content breaks the cycle; the tiles still stretch to fill the row, so a
+     row containing one long caption stays even across all of its tiles. */
+  grid-auto-rows: max-content;
 }
 .ph-tile { margin: 0; cursor: default; border-radius: 10px; overflow: hidden; background: var(--fill); box-shadow: inset 0 0 0 0.5px var(--sep); }
 .ph-tile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }

@@ -40,6 +40,7 @@ os/
 ├── manifest.webmanifest    PWA metadata, icons, shortcuts
 ├── sw.js                   offline-first service worker
 ├── icons/                  generated icon set
+├── fonts/                  Inter (OFL), Latin subset of the variable font
 ├── css/
 │   ├── tokens.css          materials, elevation, radii, motion
 │   ├── shell.css           menu bar, dock, windows, controls
@@ -80,6 +81,16 @@ noise. There is not a single audio file in the project.
 
 **Icons.** App tiles are drawn on a superellipse rather than a rounded
 rectangle, which has no curvature discontinuity where the arc meets the edge.
+
+**Type.** The stack asks for the reader's own platform UI font first; on a
+device that ships one, nothing is downloaded. Everything else falls through to
+a bundled Latin subset of Inter (SIL OFL — see `os/LEGAL.md` §2.1) rather than
+to a generic `sans-serif`, because "whatever this Linux box has" is usually a
+document face and a desktop interface set in one looks wrong immediately. The
+subset keeps the variable font's weight *and* optical-size axes, so
+`font-optical-sizing: auto` gives 13px menu text a taller, looser cut and large
+headings a tighter one — the optical compensation is done by the font instead
+of by a second table of hand-tuned letter-spacing values.
 
 ## Storage
 

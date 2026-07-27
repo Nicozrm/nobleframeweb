@@ -9,12 +9,14 @@
    Bump CACHE when shipping a change — the old cache is deleted on activate.
    ========================================================================== */
 
-const CACHE = 'omega-os-v1';
+const CACHE = 'omega-os-v2';
 
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
+
+  './fonts/inter-var-latin.woff2',
 
   './css/tokens.css',
   './css/shell.css',

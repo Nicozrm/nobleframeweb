@@ -28,6 +28,12 @@
 <meta property="og:description" content="An original desktop environment that runs entirely in the browser. Installable, offline-capable, built from scratch.">
 <meta property="og:image" content="./icons/icon-512.png">
 
+<!-- The interface face is requested by tokens.css, which the browser only
+     discovers after that sheet parses. Preloading it here starts the fetch in
+     the same round trip as the CSS, so the shell paints in its real typeface
+     instead of flashing a fallback first. -->
+<link rel="preload" href="./fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+
 <link rel="stylesheet" href="./css/tokens.css">
 <link rel="stylesheet" href="./css/shell.css">
 <link rel="stylesheet" href="./css/overlays.css">
