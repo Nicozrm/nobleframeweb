@@ -18,11 +18,13 @@ import { bus } from '../core/bus.js';
 import { prefs } from '../core/store.js';
 import { glyph, appIcon } from '../core/icons.js';
 import { play } from '../core/sound.js';
+import { isCompact } from './compact.js';
 
 const MENUBAR = 26;
 const MIN_W = 260;
 const MIN_H = 150;
 const CASCADE = 26;
+const COMPACT_DOCK = 74;  // dock strip height reserved on phones
 
 let root = null;                 // #windows
 const layers = [];               // one element per space
@@ -39,15 +41,50 @@ let ghost = null;
 export function workArea() {
   const w = window.innerWidth;
   const hgt = window.innerHeight;
+  const bar = menubarHeight();
+
+  // Compact mode always parks the dock along the bottom, so the work area is
+  // simply what is left between the two bars.
+  if (isCompact()) {
+    const reserve = prefs.get('dockAutohide') ? 4 : COMPACT_DOCK;
+    return { x: 0, y: bar, w, h: hgt - bar - reserve };
+  }
+
   const edge = prefs.get('dockEdge');
   const hidden = prefs.get('dockAutohide');
   const reserve = hidden ? 4 : Number(prefs.get('dockSize')) + 26;
   return {
     x: edge === 'left' ? reserve : 0,
-    y: MENUBAR,
+    y: bar,
     w: w - (edge === 'left' || edge === 'right' ? reserve : 0),
-    h: hgt - MENUBAR - (edge === 'bottom' ? reserve : 0),
+    h: hgt - bar - (edge === 'bottom' ? reserve : 0),
   };
+}
+
+/** Read the bar height from the stylesheet rather than assuming the desktop
+    value — compact mode makes it shorter. */
+function menubarHeight() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--h-menubar');
+  return parseFloat(v) || MENUBAR;
+}
+
+/** The rectangle a window occupies in compact mode: the whole work area. */
+function compactRect() {
+  const a = workArea();
+  return { x: a.x, y: a.y, w: a.w, h: a.h };
+}
+
+/** A window's natural desktop rectangle, centred in the work area. */
+function defaultRect(def, offset = 0) {
+  const a = workArea();
+  const [dw, dh] = def.size || [720, 480];
+  const w = Math.min(dw, a.w - 40);
+  const hgt = Math.min(dh, a.h - 40);
+  return clampRect({
+    x: Math.round(a.x + (a.w - w) / 2 + offset),
+    y: Math.round(a.y + Math.max(10, (a.h - hgt) / 2 - 20) + offset),
+    w, h: hgt,
+  });
 }
 
 /** Keep a window reachable: never let the title bar leave the screen. */
@@ -221,17 +258,25 @@ export function open(def, opts = {}) {
   }
 
   const a = workArea();
-  const [dw, dh] = def.size || [720, 480];
-  const w = Math.min(dw, a.w - 40);
-  const hgt = Math.min(dh, a.h - 40);
+  let rect;
 
-  // Cascade successive windows so they never land exactly on top of each other.
-  const offset = (cascadeStep++ % 6) * CASCADE;
-  const rect = clampRect({
-    x: opts.x ?? Math.round(a.x + (a.w - w) / 2 + offset - CASCADE * 2),
-    y: opts.y ?? Math.round(a.y + Math.max(10, (a.h - hgt) / 2 - 20) + offset - CASCADE),
-    w, h: hgt,
-  });
+  if (isCompact()) {
+    // One window, filling the screen. Cascading and centring a 720pt default
+    // inside a 390pt viewport is how windows ended up hanging off the edge.
+    rect = compactRect();
+  } else {
+    const [dw, dh] = def.size || [720, 480];
+    const w = Math.min(dw, a.w - 40);
+    const hgt = Math.min(dh, a.h - 40);
+
+    // Cascade successive windows so they never land exactly on top of each other.
+    const offset = (cascadeStep++ % 6) * CASCADE;
+    rect = clampRect({
+      x: opts.x ?? Math.round(a.x + (a.w - w) / 2 + offset - CASCADE * 2),
+      y: opts.y ?? Math.round(a.y + Math.max(10, (a.h - hgt) / 2 - 20) + offset - CASCADE),
+      w, h: hgt,
+    });
+  }
 
   const win = {
     id: uid('win'),
@@ -301,16 +346,20 @@ export function open(def, opts = {}) {
 
   /* --- interaction ------------------------------------------------------ */
   on(el, 'pointerdown', () => focus(win), true);
+  // A window that fills the screen has nowhere to be dragged or resized to.
   bar.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.tl, button, input, .toolbar')) return;
+    if (isCompact() || e.target.closest('.tl, button, input, .toolbar')) return;
     beginDrag(win, e);
   });
   bar.addEventListener('dblclick', (e) => {
-    if (e.target.closest('.tl, button, input, .toolbar')) return;
+    if (isCompact() || e.target.closest('.tl, button, input, .toolbar')) return;
     zoom(win);
   });
   el.querySelectorAll('.rz').forEach((handle) => {
-    handle.addEventListener('pointerdown', (e) => beginResize(win, e, handle.dataset.dir));
+    handle.addEventListener('pointerdown', (e) => {
+      if (isCompact()) return;
+      beginResize(win, e, handle.dataset.dir);
+    });
   });
 
   ensureLayers();
@@ -462,6 +511,9 @@ export function toggleMinimize(win) {
 /** Zoom = fit content to the work area, and back again. */
 export function zoom(win) {
   if (win.state === 'fullscreen') return exitFullscreen(win);
+  // In compact mode the window is already the work area, so the zoom button
+  // does the only thing left that changes anything: go properly full screen.
+  if (isCompact()) return enterFullscreen(win);
   const a = workArea();
   const g = 8;
 
@@ -682,6 +734,27 @@ export function initWindows() {
   prefs.on('dockSize', () => reflow());
   prefs.on('dockAutohide', () => reflow());
 
+  // Crossing the breakpoint re-lays every window: entering compact mode they
+  // all fill the screen, leaving it they get a real rectangle back.
+  bus.on('compact:change', () => {
+    wins.forEach((win, i) => {
+      if (isCompact()) {
+        // Remember where it was so widening the window puts it back.
+        win.deskRect = win.deskRect || { ...win.rect };
+        win.rect = compactRect();
+      } else {
+        // A window opened on a phone has no desktop geometry to return to;
+        // give it the size its app asks for rather than leaving it maximised.
+        win.rect = win.deskRect
+          ? clampRect(win.deskRect)
+          : defaultRect(win.def, (i % 6) * CASCADE - CASCADE * 2);
+        win.deskRect = null;
+      }
+      applyRect(win, { animate: true });
+      win.api.onResize?.(win.rect);
+    });
+  });
+
   let last = { w: window.innerWidth, h: window.innerHeight };
   window.addEventListener('resize', () => {
     const now = { w: window.innerWidth, h: window.innerHeight };
@@ -689,7 +762,9 @@ export function initWindows() {
     const sy = now.h / last.h;
     last = now;
     wins.forEach((win) => {
-      if (win.state === 'fullscreen') {
+      if (isCompact() && win.state !== 'fullscreen') {
+        win.rect = compactRect();
+      } else if (win.state === 'fullscreen') {
         win.rect = { x: 0, y: 0, w: now.w, h: now.h };
       } else if (win.state === 'max' || win.state === 'tiled') {
         // Re-derive tiled geometry rather than scaling it, so gaps stay crisp.

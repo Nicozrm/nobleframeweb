@@ -1,0 +1,199 @@
+/* ============================================================================
+   OMEGA OS — Compact mode
+
+   Everything keyed on `#screen[data-compact]`, set by js/shell/compact.js.
+   A phone gets the same system, presented one window at a time: the geometry
+   is decided in the window manager, this file handles the chrome.
+
+   Loaded last so it wins on equal specificity.
+   ========================================================================== */
+
+#screen[data-compact] {
+  /* Safari's toolbars make 100vh taller than what you can see. The dynamic
+     unit tracks the visible area, with a static fallback for older engines. */
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------------------------------------------------------------------------
+   MENU BAR
+   The per-application menus (File, View, Go, Window, Help) are pointer-driven
+   pull-downs. There is no room for five of them beside the clock, and every
+   command in them is reachable from the app itself, ⌘Space or the Ω menu.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] #menubar {
+  padding: 0 4px 0 5px;
+  padding-top: env(safe-area-inset-top);
+  height: calc(var(--h-menubar) + env(safe-area-inset-top));
+}
+
+#screen[data-compact] .mb-left .mb-item:not(.brand):not(.app-name) { display: none; }
+#screen[data-compact] .mb-item { padding: 0 7px; }
+#screen[data-compact] .mb-item.app-name { font-weight: var(--w-semibold); }
+
+/* The clock keeps the date on a phone only if it fits. */
+#screen[data-compact] .mb-clock { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 430px) {
+  #screen[data-compact] .mb-status.battery-percent { display: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   WINDOWS
+   Full-bleed, so their corners meet the screen edges and there is nothing to
+   drag. The chrome grows to a comfortable touch target.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] .window {
+  border-radius: 0;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: none;
+
+  /* Opaque. Translucent chrome reads as depth when a window floats over a
+     wallpaper; when it covers the whole screen it just lets the window
+     underneath bleed through the text. */
+  background: var(--mat-window-opaque);
+}
+#screen[data-compact] .win-bar,
+#screen[data-compact] .win-body { background: var(--mat-window-opaque); }
+#screen[data-compact] .sidebar { background: var(--mat-window-opaque); }
+
+/* With a toolbar there is no room for the title beside it, and the menu bar
+   is already naming the running app. */
+#screen[data-compact] .win-title.inline { display: none; }
+
+#screen[data-compact] .window .rz { display: none; }
+
+#screen[data-compact] .win-bar {
+  height: 46px;
+  cursor: default;
+}
+#screen[data-compact] .win-bar.tall { height: 52px; }
+
+/* Traffic lights are 12px targets on a desktop, where a cursor is exact.
+   A finger needs the full recommended minimum, so the hit area grows while
+   the dot itself stays the same size. */
+#screen[data-compact] .traffic { gap: 12px; }
+#screen[data-compact] .traffic .tl {
+  position: relative;
+}
+#screen[data-compact] .traffic .tl::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+/* Symbols are drawn on hover on a desktop; there is no hover on a phone, so
+   they stay on — otherwise the buttons are three anonymous dots. */
+#screen[data-compact] .traffic .tl > * { opacity: 1; }
+
+/* ---------------------------------------------------------------------------
+   DOCK
+   Centred, and scrollable when the app list outgrows the screen. Tooltips are
+   hover-only affordances and would be triggered by every tap.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] #dock {
+  max-width: calc(100vw - 10px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+}
+#screen[data-compact] #dock::-webkit-scrollbar { display: none; }
+#screen[data-compact] .dock-tip { display: none; }
+
+/* ---------------------------------------------------------------------------
+   DESKTOP ICONS
+   Kept out from under the notification banner, which on a phone spans the
+   full width instead of floating in the top-right corner.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] .desk-icon { width: 76px; }
+#screen[data-compact] .desk-icon .di-art { width: 46px; height: 46px; }
+
+#screen[data-compact] #toasts {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  top: calc(var(--h-menubar) + env(safe-area-inset-top) + 8px);
+}
+#screen[data-compact] .toast { padding: 13px; }
+
+/* ---------------------------------------------------------------------------
+   APP SIDEBARS
+   A 190pt rail is half a phone. Rather than hiding it — which would strand
+   every destination it holds — it becomes a scrolling row of chips above the
+   content, so nothing is lost and the content gets the full width.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] .win-body { flex-direction: column; }
+
+#screen[data-compact] .sidebar {
+  width: auto;
+  min-width: 0;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  box-shadow: inset 0 -0.5px 0 var(--sep);
+}
+#screen[data-compact] .sidebar::-webkit-scrollbar { display: none; }
+
+#screen[data-compact] .sb-title { display: none; }
+
+#screen[data-compact] .sb-item {
+  width: auto;
+  height: 32px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-radius: var(--r-full, 999px);
+  background: var(--fill);
+}
+#screen[data-compact] .sb-item.on { background: rgba(var(--accent-rgb), 0.9); color: #fff; }
+#screen[data-compact] .sb-item.on .sb-ico { color: #fff; }
+
+/* Calendar's own rail follows the same rule instead of vanishing. */
+#screen[data-compact] .ca-side { display: none; }
+
+/* ---------------------------------------------------------------------------
+   OVERLAYS
+   -------------------------------------------------------------------------*/
+#screen[data-compact] #control-panel,
+#screen[data-compact] #notif-center {
+  right: 6px;
+  left: 6px;
+  width: auto;
+  max-height: calc(100dvh - var(--h-menubar) - env(safe-area-inset-top) - 90px);
+}
+
+#screen[data-compact] .search-panel { width: min(94vw, 560px); }
+
+/* Spaces are driven by a horizontal swipe on the desktop and by the overview;
+   the edge-drag gesture that creates them needs a pointer. */
+#screen[data-compact] .ov-space { width: 104px; height: 66px; }
+
+/* ---------------------------------------------------------------------------
+   TOUCH TARGETS
+   Menu rows, list rows and sidebar entries are laid out for a cursor. Anything
+   a finger has to hit gets the recommended minimum height.
+   -------------------------------------------------------------------------*/
+#screen[data-compact] .menu-item,
+#screen[data-compact] .fi-side-item,
+#screen[data-compact] .list-row {
+  min-height: 40px;
+}
+
+/* A settings row is a label and a control side by side. Narrow enough and the
+   control wins the space and overlaps the label, so the pair stacks instead. */
+#screen[data-compact] .se-row { flex-wrap: wrap; gap: 8px 16px; }
+#screen[data-compact] .se-label { flex: 1 0 100%; }
+#screen[data-compact] .se-control { flex-wrap: wrap; }
+#screen[data-compact] .se-slider { width: 100%; }
+
+/* Scrollbars are permanently visible: there is no hover to reveal them. */
+#screen[data-compact] .scroll { scrollbar-color: var(--scroll-thumb) transparent; }
+#screen[data-compact] .scroll::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }

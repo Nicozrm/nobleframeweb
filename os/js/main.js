@@ -11,6 +11,7 @@ import { prefs, applyChrome, vault } from './core/store.js';
 import { fs } from './core/fs.js';
 import { play } from './core/sound.js';
 
+import { initCompact } from './shell/compact.js';
 import { initWallpaper, setWallpaper, wallpaperThumb, WALLPAPERS } from './shell/wallpaper.js';
 import { wm, initWindows } from './shell/windows.js';
 import { initMenubar } from './shell/menubar.js';
@@ -152,6 +153,9 @@ bus.on('install:request', async () => {
    -------------------------------------------------------------------------*/
 function boot() {
   applyChrome();
+
+  // Before anything measures the screen: geometry depends on the mode.
+  initCompact();
 
   initSession();
   initWallpaper();
