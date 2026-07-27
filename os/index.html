@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Omega OS — a desktop environment in your browser</title>
+
+<meta name="description" content="Omega OS is an original desktop environment that runs entirely in the browser: real window management, spaces, search, a synthesised sound design and a dozen apps. Installable, and works offline.">
+<meta name="theme-color" content="#0b0d12">
+<meta name="color-scheme" content="light dark">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Omega OS">
+<meta name="application-name" content="Omega OS">
+
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="./icons/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Omega OS">
+<meta property="og:description" content="An original desktop environment that runs entirely in the browser. Installable, offline-capable, built from scratch.">
+<meta property="og:image" content="./icons/icon-512.png">
+
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/shell.css">
+<link rel="stylesheet" href="./css/overlays.css">
+<link rel="stylesheet" href="./css/apps.css">
+
+<!-- Paint the boot background before any stylesheet resolves, so a slow
+     connection never shows a white flash before a dark desktop. -->
+<style>html{background:#0b0d12}@media (prefers-color-scheme:light){html{background:#e9eef6}}</style>
+</head>
+<body>
+
+<div id="screen" data-menubar="shown" data-recessed="0">
+
+  <!-- wallpaper: two cross-fading gradient layers plus the aurora canvas -->
+  <div id="wallpaper">
+    <div class="wall-layer on"></div>
+    <div class="wall-layer"></div>
+    <canvas id="wall-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- everything that recedes behind a modal overlay -->
+  <div id="stage">
+    <div id="desktop"></div>
+    <div id="windows"></div>
+    <div id="snap-ghost"></div>
+  </div>
+
+  <div id="marquee" class="hidden"></div>
+
+  <header id="menubar" class="mat" role="menubar" aria-label="Menu bar">
+    <div class="mb-left"></div>
+    <div class="mb-right"></div>
+  </header>
+
+  <div id="dock-layer">
+    <div id="dock" class="mat" data-edge="bottom" role="toolbar" aria-label="Dock"></div>
+    <div id="dock-trigger" class="hidden" data-edge="bottom"></div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <div id="session"></div>
+</div>
+
+<noscript>
+  <div style="position:fixed;inset:0;display:grid;place-items:center;padding:40px;
+              font:400 15px/1.6 system-ui,sans-serif;color:#e8e8ee;background:#0b0d12;text-align:center">
+    <div>
+      <h1 style="font-size:22px;font-weight:600;margin:0 0 10px">Omega OS needs JavaScript</h1>
+      <p style="margin:0;color:#9a9aa4">This is a desktop environment, not a document —
+      every window, animation and sound is generated at runtime.</p>
+    </div>
+  </div>
+</noscript>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
