@@ -22,12 +22,26 @@ A service worker needs a real origin, so `file://` will not work.
 
 ## What is in it
 
-**Shell** — menu bar with live per-application menus; dock with true
-magnification, drag reordering, running indicators and auto-hide; a window
-manager with drag, eight-way resize, edge tiling, zoom, full screen, spaces and
-a genie-style minimise; search (`⌘Space`); overview (`F3`); app grid (`F4`);
-control panel; notification centre; app switcher (`⌘Tab`); Quick Look
-(`Space`); lock and boot screens.
+**Shell** — two interchangeable chromes over one window manager, switchable in
+Settings → Appearance → Desktop style:
+
+- *Windows* (default) — a centred taskbar with running-app indicators, window
+  previews and jump lists; a Start menu (pinned apps, all-apps list,
+  recommended documents); quick settings, notification centre and widgets
+  flyouts; Mica-style wallpaper-tinted window chrome; a snap-layout picker
+  (halves, thirds, quarters) reachable by hovering the maximise button or
+  dragging to the top edge, plus snap assist and snap groups; `Win` shortcuts
+  (`Win+S` search, `Win+E` Files, `Win+I` Settings, `Win+D` show desktop,
+  `Win+←/→/↑/↓` snap, `Win+Tab` task view, `Win+L` lock, `Win+Shift+S`
+  screenshot, `Alt+F4` close, `Alt+Tab` switcher).
+- *Omega* — the original shell: a menu bar with live per-application menus;
+  dock with true magnification, drag reordering, running indicators and
+  auto-hide; search (`⌘Space`); overview (`F3`); app grid (`F4`); control
+  panel; notification centre; app switcher (`⌘Tab`).
+
+Both share: a window manager with drag, eight-way resize, edge tiling, zoom,
+full screen, spaces and a genie-style minimise; Quick Look (`Space`); lock and
+boot screens.
 
 **Applications** — Files, Web, Notes, Terminal, Studio, Forge, Photos,
 Calendar, Calculator, Activity, Settings, About.
@@ -42,15 +56,17 @@ os/
 ├── icons/                  generated icon set
 ├── css/
 │   ├── tokens.css          materials, elevation, radii, motion
-│   ├── shell.css           menu bar, dock, windows, controls
+│   ├── shell.css           Omega shell: menu bar, dock, windows, controls
+│   ├── win11.css           Windows shell: taskbar, Start, flyouts, snap, caption buttons
 │   ├── overlays.css        search, overview, grid, panels, session
 │   └── apps.css            application styling
 └── js/
     ├── main.js             entry point and intent routing
     ├── core/               dom · bus · store · fs · icons · sound
-    ├── shell/              windows · menus · menubar · dock · desktop ·
-    │                       wallpaper · search · overview · appgrid ·
-    │                       control · dialogs · switcher · keyboard · session
+    ├── shell/              windows · snap · menus · menubar · dock · desktop ·
+    │                       taskbar · start · flyouts · wallpaper · search ·
+    │                       overview · appgrid · control · dialogs · switcher ·
+    │                       keyboard · session
     └── apps/               registry + one module per application
 ```
 

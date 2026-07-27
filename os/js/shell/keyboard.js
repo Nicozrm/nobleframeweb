@@ -15,7 +15,7 @@
 
 import { on } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs } from '../core/store.js';
+import { prefs, isWin } from '../core/store.js';
 import { wm } from './windows.js';
 import * as search from './search.js';
 import * as overview from './overview.js';
@@ -24,6 +24,9 @@ import * as switcher from './switcher.js';
 import { closePanel, closeNotifications } from './control.js';
 import { closeQuickLook, quickLookOpen, hideShortcuts } from './dialogs.js';
 import { closeAll as closeMenus, menuIsOpen } from './menus.js';
+import * as start from './start.js';
+import { closeAll as closeFlyouts, flyoutOpen } from './flyouts.js';
+import { closePicker, pickerOpen } from './snap.js';
 
 const isTyping = () => {
   const el = document.activeElement;
@@ -35,6 +38,9 @@ const isTyping = () => {
 
 function closeTopOverlay() {
   if (menuIsOpen()) return closeMenus();
+  if (pickerOpen()) return closePicker();
+  if (flyoutOpen()) return closeFlyouts();
+  if (start.isOpen()) return start.close();
   if (quickLookOpen()) return closeQuickLook();
   if (search.isOpen()) return search.close();
   if (appgrid.isOpen()) return appgrid.close();
@@ -44,14 +50,74 @@ function closeTopOverlay() {
   closeNotifications();
 }
 
+/**
+ * The Windows-style shell's own binding table. Handled first and returns
+ * `true` when it owns the key, so the Omega bindings below never see a key
+ * that this shell has already claimed — the two tables would otherwise fight
+ * over ⌘/Ctrl since Windows uses the Windows key for what the Mac-style shell
+ * puts on the same modifier as Ctrl.
+ */
+function winBinding(e) {
+  const win = e.metaKey;         // the Windows key (⊞), reported as Meta
+  const key = e.key;
+  const lower = typeof key === 'string' ? key.toLowerCase() : '';
+
+  if (win && key === 'Tab') { e.preventDefault(); bus.emit('open:overview'); return true; }
+  if (e.altKey && key === 'Tab') { e.preventDefault(); switcher.step(e.shiftKey ? -1 : 1); return true; }
+  if (e.altKey && key === 'F4') {
+    const w = wm.focusedWindow();
+    if (w) { e.preventDefault(); wm.close(w); }
+    return true;
+  }
+  if (e.ctrlKey && e.shiftKey && key === 'Escape') { e.preventDefault(); bus.emit('open:app', { id: 'activity' }); return true; }
+
+  if (win) {
+    // Win+Shift+S: the real Snipping shortcut, so it is the natural home for
+    // the screenshot intent in this shell too.
+    if (e.shiftKey && lower === 's') { e.preventDefault(); bus.emit('screenshot'); return true; }
+    if (lower === 'd' && !e.ctrlKey) { e.preventDefault(); bus.emit('desktop:show'); return true; }
+    if (lower === 'e') { e.preventDefault(); bus.emit('open:app', { id: 'files' }); return true; }
+    if (lower === 'i') { e.preventDefault(); bus.emit('open:app', { id: 'settings' }); return true; }
+    if (lower === 'l') { e.preventDefault(); bus.emit('session:lock'); return true; }
+    if (lower === 'a') { e.preventDefault(); bus.emit('open:quick'); return true; }
+    if (lower === 'n') { e.preventDefault(); bus.emit('open:notifications'); return true; }
+    if (lower === 's' || lower === 'q') { e.preventDefault(); bus.emit('open:search'); return true; }
+    if (lower === 'm' && !e.shiftKey) { e.preventDefault(); wm.minimizeAll(); return true; }
+    if (lower === 'q' && e.ctrlKey) { e.preventDefault(); bus.emit('session:lock'); return true; }
+
+    if (e.ctrlKey && key === 'ArrowRight') { e.preventDefault(); wm.gotoSpace(wm.currentSpace() + 1); return true; }
+    if (e.ctrlKey && key === 'ArrowLeft') { e.preventDefault(); wm.gotoSpace(wm.currentSpace() - 1); return true; }
+    if (e.ctrlKey && lower === 'd') { e.preventDefault(); wm.addSpace(); return true; }
+    if (e.ctrlKey && key === 'F4') { e.preventDefault(); wm.removeSpace(wm.currentSpace()); return true; }
+
+    const w = wm.focusedWindow();
+    if (key === 'ArrowLeft') { e.preventDefault(); if (w) wm.snapDirection(w, 'left'); return true; }
+    if (key === 'ArrowRight') { e.preventDefault(); if (w) wm.snapDirection(w, 'right'); return true; }
+    if (key === 'ArrowUp') { e.preventDefault(); if (w) wm.snapDirection(w, 'up'); return true; }
+    if (key === 'ArrowDown') { e.preventDefault(); if (w) wm.snapDirection(w, 'down'); return true; }
+    if (lower === 'w' || lower === 'x') return true;   // reserved, swallow silently
+  }
+
+  // Alt+Space: the window's own system menu, exactly like the title-bar icon.
+  if (e.altKey && key === ' ') {
+    const w = wm.focusedWindow();
+    if (w) { e.preventDefault(); wm.systemMenu(w); }
+    return true;
+  }
+
+  return false;
+}
+
 export function initKeyboard() {
   on(window, 'keydown', (e) => {
+    if (isWin() && winBinding(e)) return;
+
     const cmd = e.metaKey || e.ctrlKey;
     const key = e.key;
     const lower = typeof key === 'string' ? key.toLowerCase() : '';
 
     /* ---- switcher, while its modifier is held ------------------------- */
-    if (cmd && key === 'Tab') {
+    if (cmd && key === 'Tab' && !isWin()) {
       e.preventDefault();
       switcher.step(e.shiftKey ? -1 : 1);
       return;
@@ -73,8 +139,8 @@ export function initKeyboard() {
       return;
     }
 
-    /* ---- modifier shortcuts ------------------------------------------ */
-    if (cmd) {
+    /* ---- modifier shortcuts (Omega shell — Windows has its own table above) */
+    if (cmd && !isWin()) {
       // Search: ⌘Space. Chrome on Windows reserves ⌃Space for IME, so ⌃⌥Space
       // is accepted as an alias there.
       if (key === ' ' && !e.shiftKey) { e.preventDefault(); return search.toggle(); }

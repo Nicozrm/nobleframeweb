@@ -11,10 +11,24 @@ import { emitter } from './dom.js';
 const KEY = 'omega.os.prefs.v1';
 
 export const DEFAULTS = {
+  shell: 'win11',           // win11 | omega — which chrome the desktop wears
   theme: 'auto',            // auto | light | dark
   accent: 'azur',
-  wallpaper: 0,
+  wallpaper: 8,
   wallpaperMotion: true,
+  mica: true,               // tint window chrome from the wallpaper (win11)
+
+  /* taskbar (win11 shell) */
+  taskbarAlign: 'center',   // center | left
+  taskbarSize: 48,
+  taskbarAutohide: false,
+  taskbarLabels: false,     // show titles beside running-app buttons
+  taskbarSearch: true,
+  taskbarTaskView: true,
+  taskbarWidgets: true,
+  snapLayouts: true,
+  snapAssist: true,
+
   dockEdge: 'bottom',       // bottom | left | right
   dockSize: 54,
   dockMagnify: true,
@@ -142,6 +156,12 @@ export const ACCENTS = {
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
+/**
+ * Which shell is running. Every module that draws chrome asks this instead of
+ * comparing strings, so adding a third shell later touches one line.
+ */
+export const isWin = () => prefs.get('shell') === 'win11';
+
 export function resolvedTheme() {
   const t = prefs.get('theme');
   if (t === 'light' || t === 'dark') return t;
@@ -152,6 +172,7 @@ export function applyChrome() {
   const root = document.documentElement;
   const theme = resolvedTheme();
   root.dataset.theme = theme;
+  root.dataset.shell = isWin() ? 'win11' : 'omega';
 
   const accent = ACCENTS[prefs.get('accent')] || ACCENTS.azur;
   root.style.setProperty('--accent', accent.hex);
@@ -161,7 +182,9 @@ export function applyChrome() {
   root.dataset.transparency = prefs.get('transparency') ? 'on' : 'off';
   root.dataset.contrast = prefs.get('contrast') ? 'high' : 'normal';
   root.dataset.motion = prefs.get('motion');
+  root.dataset.mica = prefs.get('mica') ? 'on' : 'off';
   root.style.setProperty('--dock-tile', prefs.get('dockSize') + 'px');
+  root.style.setProperty('--taskbar-h', (prefs.get('taskbarSize') || 48) + 'px');
 
   // Colour the browser chrome + the PWA status bar to match the desktop.
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -171,7 +194,8 @@ export function applyChrome() {
 // Follow the system when the user hasn't pinned a mode.
 darkQuery.addEventListener('change', () => { if (prefs.get('theme') === 'auto') applyChrome(); });
 prefs.on('*', ({ key }) => {
-  if (['theme', 'accent', 'transparency', 'contrast', 'motion', 'dockSize'].includes(key) || key === null) {
+  if (['theme', 'accent', 'transparency', 'contrast', 'motion', 'dockSize',
+       'shell', 'mica', 'taskbarSize'].includes(key) || key === null) {
     applyChrome();
   }
 });

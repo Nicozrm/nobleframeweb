@@ -7,7 +7,7 @@
 
 import { h, on } from './core/dom.js';
 import { bus } from './core/bus.js';
-import { prefs, applyChrome, vault } from './core/store.js';
+import { prefs, applyChrome, vault, isWin } from './core/store.js';
 import { fs } from './core/fs.js';
 import { play } from './core/sound.js';
 
@@ -15,6 +15,10 @@ import { initWallpaper, setWallpaper, wallpaperThumb, WALLPAPERS } from './shell
 import { wm, initWindows } from './shell/windows.js';
 import { initMenubar } from './shell/menubar.js';
 import { initDock, bounce } from './shell/dock.js';
+import { initTaskbar, togglePin as togglePinTaskbar } from './shell/taskbar.js';
+import { initStart } from './shell/start.js';
+import { initFlyouts } from './shell/flyouts.js';
+import { initSnap } from './shell/snap.js';
 import { initDesktop } from './shell/desktop.js';
 import { initSearch } from './shell/search.js';
 import { initOverview } from './shell/overview.js';
@@ -156,8 +160,12 @@ function boot() {
   initSession();
   initWallpaper();
   initWindows();
+  initSnap();
   initMenubar();
   initDock();
+  initTaskbar();
+  initStart();
+  initFlyouts();
   initDesktop();
   initSearch();
   initOverview();
@@ -170,6 +178,7 @@ function boot() {
   bus.on('open:file', openFile);
   bus.on('screenshot', screenshot);
   bus.on('wallpaper:next', () => setWallpaper((Number(prefs.get('wallpaper')) + 1) % WALLPAPERS.length));
+  bus.on('taskbar:pin', ({ id }) => togglePinTaskbar(id));
 
   // Suppress the browser's own context menu everywhere the system provides one.
   on(document, 'contextmenu', (e) => {
@@ -201,7 +210,9 @@ function boot() {
     setTimeout(() => {
       notify({
         title: 'Welcome to Omega OS',
-        body: 'Press ⌘Space to search, F3 for the overview, F4 for all apps.',
+        body: isWin()
+          ? 'Press Win to search, Win+Tab for task view, Win+A for quick settings.'
+          : 'Press ⌘Space to search, F3 for the overview, F4 for all apps.',
         app: 'about',
         action: () => openApp({ id: 'about' }),
       });
