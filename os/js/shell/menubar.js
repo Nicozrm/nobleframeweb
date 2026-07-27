@@ -193,10 +193,17 @@ function showMenu(index) {
   const entry = leftEl._menus?.[index];
   const anchor = Array.from(leftEl.children)[index];
   if (!entry || !anchor) return;
+  // Order matters here. openMenu() dismisses whatever is already open, and that
+  // dismissal dispatches `menu:closed` *synchronously* — the same event this
+  // module listens for to clear the highlight and reset openIndex. Marking the
+  // new title first meant every open immediately erased its own state: the
+  // title never lit up, openIndex went back to -1, and with it went both
+  // hover-to-switch across the bar and click-again-to-close. Open first, then
+  // record what is open.
+  openMenu(entry.items, { anchor, gap: 1, dragOpen });
   openIndex = index;
   leftEl.querySelectorAll('.mb-item.open').forEach((n) => n.classList.remove('open'));
   anchor.classList.add('open');
-  openMenu(entry.items, { anchor, gap: 1, dragOpen });
 }
 
 /* ---------------------------------------------------------------------------
@@ -264,10 +271,14 @@ function renderRight() {
   ], { anchor: btn, align: 'right' }), 'Wi-Fi'));
 
   kids.push(statusButton('', glyph('sliders', 16), () => bus.emit('open:control'), 'Control panel'));
-  kids.push(statusButton('', glyph('search', 16), () => bus.emit('open:search'), 'Search'));
+
+  // Search and the clock open a surface rather than toggling a device, so they
+  // take the neutral highlight instead of the filled accent chip the hardware
+  // controls above use.
+  kids.push(statusButton('plain', glyph('search', 16), () => bus.emit('open:search'), 'Search'));
 
   clockEl = h('span.mb-clock', formatClock());
-  kids.push(statusButton('', clockEl, () => bus.emit('open:notifications'), 'Clock and notifications'));
+  kids.push(statusButton('plain', clockEl, () => bus.emit('open:notifications'), 'Clock and notifications'));
 
   fill(rightEl, ...kids);
 }
@@ -282,8 +293,24 @@ function formatClock() {
     hour12: !use24,
   });
   if (!prefs.get('clockDate')) return time;
-  const date = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  return `${date}  ${time}`;
+  return `${formatClockDate(now)} ${time}`;
+}
+
+/**
+ * A menu-bar date, not a sentence. `toLocaleDateString` punctuates for prose —
+ * en-US returns "Mon, Jul 27" — but a status bar wants the same fields with the
+ * commas dropped and single spaces between them. Walking the parts keeps each
+ * locale's own field *order* (en-GB stays "Mon 27 Jul") while discarding only
+ * the punctuation literals, which is why this is not a string .replace().
+ */
+function formatClockDate(now) {
+  const fmt = new Intl.DateTimeFormat(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short',
+  });
+  return fmt.formatToParts(now)
+    .filter((p) => p.type !== 'literal')
+    .map((p) => p.value)
+    .join(' ');
 }
 
 /* ---------------------------------------------------------------------------
