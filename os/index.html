@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="./css/shell.css">
 <link rel="stylesheet" href="./css/overlays.css">
 <link rel="stylesheet" href="./css/apps.css">
+<link rel="stylesheet" href="./css/win11.css">
 <link rel="stylesheet" href="./css/compact.css">
 
 <!-- Paint the boot background before any stylesheet resolves, so a slow
@@ -73,6 +74,15 @@
     <div id="dock" class="mat" data-edge="bottom" role="toolbar" aria-label="Dock"></div>
     <div id="dock-trigger" class="hidden" data-edge="bottom"></div>
   </div>
+
+  <footer id="taskbar" role="toolbar" aria-label="Taskbar">
+    <div class="tb-mid"></div>
+    <div class="tb-right">
+      <div class="tb-tray"></div>
+      <button id="tb-clock" class="tb-clock" aria-label="Notification centre"></button>
+      <button class="tb-peek" aria-label="Show desktop"></button>
+    </div>
+  </footer>
 
   <div id="toasts" aria-live="polite"></div>
 

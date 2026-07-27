@@ -70,6 +70,38 @@ export const WALLPAPERS = [
           linear-gradient(176deg, #1a1c20, #131519 58%, #0c0d10)`,
     aurora: '150,158,172',
   },
+
+  /* ---- Bloom: the pair the Windows-style shell opens on --------------------
+     A lit centre with petals of light folding away from it. Built out of one
+     radial core and two conic sweeps at different angles, so the overlaps make
+     the soft creases — there is no photograph and no image file involved. */
+  {
+    id: 'bloom', name: 'Bloom', tone: 'dark', accentHint: 'azur',
+    css: `radial-gradient(38% 34% at 50% 47%, rgba(184,226,255,.55), rgba(120,186,255,.18) 48%, transparent 72%),
+          conic-gradient(from 196deg at 50% 48%,
+            rgba(58,120,238,.50), rgba(24,58,168,0) 22%,
+            rgba(128,92,232,.44) 44%, rgba(18,40,140,0) 66%,
+            rgba(62,146,255,.46) 86%, rgba(24,58,168,0)),
+          conic-gradient(from 24deg at 50% 52%,
+            rgba(96,196,255,.34), rgba(12,30,110,0) 26%,
+            rgba(70,110,240,.32) 54%, rgba(12,30,110,0) 82%),
+          radial-gradient(130% 120% at 50% 128%, rgba(3,8,26,.94), transparent 58%),
+          linear-gradient(162deg, #061029, #030815 58%, #01030c)`,
+    aurora: '132,190,255',
+    mica: '40,62,116',
+  },
+  {
+    id: 'bloomLight', name: 'Bloom Light', tone: 'light', accentHint: 'azur',
+    css: `radial-gradient(36% 32% at 50% 46%, rgba(255,255,255,.96), rgba(214,236,255,.5) 50%, transparent 74%),
+          conic-gradient(from 196deg at 50% 48%,
+            rgba(126,178,255,.46), rgba(226,238,252,0) 24%,
+            rgba(178,164,246,.40) 46%, rgba(226,238,252,0) 68%,
+            rgba(140,200,255,.44) 88%, rgba(226,238,252,0)),
+          radial-gradient(130% 120% at 50% 126%, rgba(178,198,228,.68), transparent 60%),
+          linear-gradient(160deg, #eef4fd, #dfe8f6 58%, #cdd9ec)`,
+    aurora: '255,255,255',
+    mica: '206,222,244',
+  },
 ];
 
 let layerA = null;
@@ -190,7 +222,24 @@ export function setWallpaper(index, { animate = true } = {}) {
   startAurora(wp.aurora);
   setBarContrast(wp.tone === 'light');
   document.documentElement.dataset.wallTone = wp.tone;
+  applyMica(wp);
   prefs.set('wallpaper', current);
+}
+
+/* ---------------------------------------------------------------------------
+   Mica
+   Window chrome in the Windows-style shell is tinted by the wallpaper rather
+   than being neutral grey — that faint colour cast under every title bar is
+   most of what makes the material read as part of the desktop. The tint is
+   published as a custom property; the stylesheet decides how much to use.
+   -------------------------------------------------------------------------*/
+export const wallpaperTint = (index = current) => {
+  const wp = wallpaperAt(index);
+  return wp.mica || wp.aurora;
+};
+
+function applyMica(wp) {
+  document.documentElement.style.setProperty('--mica-rgb', wp.mica || wp.aurora);
 }
 
 /** A small raster of the current wallpaper, for the lock screen and overview. */
@@ -210,10 +259,17 @@ export function wallpaperThumb(index = current, w = 320, h = 200) {
   g.fillStyle = lin;
   g.fillRect(0, 0, w, h);
 
-  const pools = [
-    { x: w * 0.76, y: h * 0.08, r: w * 0.7, a: 0.4 },
-    { x: w * 0.08, y: h * 0.96, r: w * 0.62, a: 0.26 },
-  ];
+  // The bloom pair is lit from the middle, so its thumbnail needs the pools
+  // centred — the corner-lit approximation would look like a different image.
+  const pools = wp.id.startsWith('bloom')
+    ? [
+        { x: w * 0.5, y: h * 0.47, r: w * 0.34, a: 0.85 },
+        { x: w * 0.5, y: h * 0.47, r: w * 0.62, a: 0.3 },
+      ]
+    : [
+        { x: w * 0.76, y: h * 0.08, r: w * 0.7, a: 0.4 },
+        { x: w * 0.08, y: h * 0.96, r: w * 0.62, a: 0.26 },
+      ];
   g.globalCompositeOperation = 'lighter';
   for (const p of pools) {
     const rg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);

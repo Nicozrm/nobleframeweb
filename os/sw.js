@@ -23,6 +23,7 @@ const PRECACHE = [
   './css/overlays.css',
   './css/apps.css',
   './css/compact.css',
+  './css/win11.css',
 
   './js/main.js',
   './js/core/dom.js',
@@ -33,9 +34,13 @@ const PRECACHE = [
   './js/core/fs.js',
 
   './js/shell/windows.js',
+  './js/shell/snap.js',
   './js/shell/menus.js',
   './js/shell/menubar.js',
   './js/shell/dock.js',
+  './js/shell/taskbar.js',
+  './js/shell/start.js',
+  './js/shell/flyouts.js',
   './js/shell/desktop.js',
   './js/shell/wallpaper.js',
   './js/shell/search.js',

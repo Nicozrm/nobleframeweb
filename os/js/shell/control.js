@@ -9,7 +9,7 @@
 
 import { h, fill, on, clamp, fmtRelative } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs } from '../core/store.js';
+import { prefs, isWin } from '../core/store.js';
 import { glyph, appIcon } from '../core/icons.js';
 import { play } from '../core/sound.js';
 
@@ -231,6 +231,15 @@ function dismiss(n) {
   refreshNotifications();
 }
 
+/* The notification store is shared: the Windows-style notification centre in
+   flyouts.js renders the same records in its own shape. */
+export const notificationList = () => notifications.slice();
+export const dismissNotification = dismiss;
+export function clearNotifications() {
+  notifications.length = 0;
+  refreshNotifications();
+}
+
 export function openNotifications() {
   if (notif) return closeNotifications();
   notif = h('div#notif-center.scroll', { onpointerdown: (e) => e.stopPropagation() });
@@ -291,8 +300,22 @@ export function notify({ title, body = '', app = null, action = null, timeout = 
 
 export function initControl() {
   applyBrightness();
-  bus.on('open:control', () => { closeNotifications(); openPanel(); });
-  bus.on('open:notifications', () => { closePanel(); openNotifications(); });
+
+  // Both shells answer the same intents; which panel appears depends on which
+  // chrome is running. The Windows panels live in flyouts.js and are reached
+  // through the bus so neither module has to import the other.
+  bus.on('open:control', () => {
+    if (isWin()) return bus.emit('open:quick');
+    closeNotifications();
+    openPanel();
+  });
+  bus.on('open:notifications', () => {
+    if (isWin()) return bus.emit('flyout:notifications');
+    closePanel();
+    openNotifications();
+  });
+
   bus.on('notify', (payload) => notify(payload));
   prefs.on('brightness', applyBrightness);
+  prefs.on('shell', () => { closePanel(); closeNotifications(); });
 }
