@@ -22,6 +22,7 @@ const PRECACHE = [
   './css/shell.css',
   './css/overlays.css',
   './css/apps.css',
+  './css/compact.css',
 
   './js/main.js',
   './js/core/dom.js',
@@ -45,6 +46,7 @@ const PRECACHE = [
   './js/shell/switcher.js',
   './js/shell/keyboard.js',
   './js/shell/session.js',
+  './js/shell/compact.js',
 
   './js/apps/registry.js',
   './js/apps/files.js',
