@@ -1,0 +1,979 @@
+/* ============================================================================
+   OMEGA OS — Shell
+   Desktop, menu bar, menus, dock, windows. The chrome of the system.
+   ========================================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--t-base);
+  font-weight: var(--w-regular);
+  letter-spacing: var(--ls-snug);
+  color: var(--text);
+  background: #0b0d12;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* The desktop is a chrome-less surface: no text selection, no callouts, no
+   native drag ghosts — exactly like a real windowing environment. Individual
+   text surfaces opt back in with .selectable. */
+#screen, .no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.selectable,
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+::selection { background: rgba(var(--accent-rgb), 0.32); }
+
+button { font: inherit; color: inherit; }
+
+/* Overlay scrollbars, the desktop way: invisible until the surface is hovered. */
+.scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.scroll:hover { scrollbar-color: var(--scroll-thumb) transparent; }
+.scroll::-webkit-scrollbar { width: 11px; height: 11px; }
+.scroll::-webkit-scrollbar-track { background: transparent; }
+.scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  transition: background-color var(--d-base) var(--e-standard);
+}
+.scroll:hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
+.scroll::-webkit-scrollbar-thumb:hover { background-color: var(--text-2); }
+.scroll::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------------------------------------------------------------------------
+   SCREEN
+   -------------------------------------------------------------------------*/
+#screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------------------
+   WALLPAPER
+   Two stacked layers so we can cross-fade between wallpapers, plus a canvas
+   for the generative variants and a vignette that grounds the corners.
+   -------------------------------------------------------------------------*/
+#wallpaper { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0b0d12; }
+.wall-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 700ms var(--e-standard);
+  will-change: opacity;
+}
+.wall-layer.on { opacity: 1; }
+#wall-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(125% 105% at 50% 42%, transparent 52%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* Everything behind a modal overlay pulls back a touch — the depth cue that
+   tells you the desktop is still there, just not in front. */
+#stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-origin: center 42%;
+  transition: transform var(--d-slow) var(--e-standard), filter var(--d-slow) var(--e-standard);
+}
+#screen[data-recessed="1"] #stage { transform: scale(0.972); filter: brightness(0.82) saturate(0.94); }
+
+/* ---------------------------------------------------------------------------
+   MENU BAR
+   -------------------------------------------------------------------------*/
+#menubar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: var(--h-menubar);
+  z-index: var(--z-menubar);
+  display: flex;
+  align-items: stretch;
+  padding: 0 6px 0 8px;
+  background: var(--mat-menubar);
+  box-shadow: 0 0.5px 0 var(--sep);
+  font-size: var(--t-base);
+  transition: transform var(--d-base) var(--e-standard), opacity var(--d-base) var(--e-standard);
+}
+/* In full screen the bar retracts and reveals itself on an edge hover. */
+#screen[data-menubar="hidden"] #menubar { transform: translateY(-100%); opacity: 0; }
+#screen[data-menubar="hidden"] #menubar.reveal { transform: none; opacity: 1; }
+
+/* Auto-contrast: over a bright wallpaper the bar tints itself dark-on-light. */
+#menubar.on-light { --text: #17171a; }
+
+.mb-left, .mb-right { display: flex; align-items: stretch; gap: 0; }
+.mb-left { flex: 1; min-width: 0; }
+.mb-right { flex: 0 0 auto; gap: 1px; }
+
+.mb-item {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  margin: 3px 0;
+  border-radius: 5px;
+  cursor: default;
+  white-space: nowrap;
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: var(--ls-snug);
+  transition: background-color var(--d-instant) linear;
+}
+.mb-item:hover, .mb-item.open { background: var(--fill-hover); }
+.mb-item.open { background: rgba(var(--accent-rgb), 0.9); color: #fff; }
+.mb-item.brand { font-size: 15px; padding: 0 10px; }
+.mb-item.app-name { font-weight: var(--w-bold); letter-spacing: var(--ls-tight); }
+.mb-item.overflow { display: none; }
+.mb-item .glyph { display: block; width: 16px; height: 16px; }
+.mb-item svg { display: block; }
+
+/* Status area on the right: icons are optically centred, clock is tabular. */
+.mb-status {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  margin: 3px 0;
+  border-radius: 5px;
+  cursor: default;
+  color: var(--text);
+  transition: background-color var(--d-instant) linear;
+}
+.mb-status:hover, .mb-status.open { background: var(--fill-hover); }
+.mb-status.open { background: rgba(var(--accent-rgb), 0.9); color: #fff; }
+.mb-clock {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ls-snug);
+  white-space: nowrap;
+}
+.mb-battery { display: flex; align-items: center; gap: 4px; }
+.mb-battery .pct { font-variant-numeric: tabular-nums; font-size: var(--t-sm); color: var(--text-2); }
+
+/* ---------------------------------------------------------------------------
+   MENUS — pull-down and context, one implementation
+   -------------------------------------------------------------------------*/
+.menu {
+  position: absolute;
+  z-index: var(--z-menu);
+  min-width: 200px;
+  max-height: calc(100vh - 60px);
+  padding: 4px;
+  border-radius: var(--r-menu);
+  background: var(--mat-menu);
+  box-shadow: var(--shadow-menu);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transform-origin: var(--origin, top left);
+  animation: menu-in var(--d-fast) var(--e-decel);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+}
+.menu.closing { animation: menu-out var(--d-instant) var(--e-accel) forwards; }
+@keyframes menu-out { to { opacity: 0; } }
+
+.menu-item {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 5px;
+  font-size: var(--t-base);
+  color: var(--text);
+  cursor: default;
+  white-space: nowrap;
+}
+.menu-item:hover:not([aria-disabled="true"]),
+.menu-item.hot:not([aria-disabled="true"]) {
+  background: rgba(var(--accent-rgb), 0.92);
+  color: #fff;
+}
+.menu-item[aria-disabled="true"] { color: var(--text-3); }
+.menu-item .mi-check {
+  width: 13px;
+  flex: 0 0 13px;
+  font-size: 12px;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+}
+.menu-item.checked .mi-check { opacity: 1; }
+.menu-item .mi-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.menu-item .mi-key {
+  flex: 0 0 auto;
+  margin-left: 22px;
+  color: var(--text-3);
+  font-size: var(--t-base);
+  letter-spacing: 0.06em;
+}
+.menu-item:hover:not([aria-disabled="true"]) .mi-key,
+.menu-item.hot:not([aria-disabled="true"]) .mi-key { color: rgba(255, 255, 255, 0.8); }
+.menu-item .mi-arrow { margin-left: auto; opacity: 0.5; font-size: 10px; }
+.menu-item .mi-icon { width: 15px; display: flex; align-items: center; justify-content: center; opacity: 0.85; }
+.menu-sep { height: 1px; margin: 4px 9px; background: var(--sep-strong); }
+.menu-title {
+  padding: 5px 9px 3px;
+  font-size: var(--t-xs);
+  font-weight: var(--w-semibold);
+  color: var(--text-3);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------------------
+   DESKTOP — icons and marquee selection
+   -------------------------------------------------------------------------*/
+#desktop { position: absolute; inset: var(--h-menubar) 0 0 0; z-index: var(--z-desktop); }
+
+.desk-icon {
+  position: absolute;
+  width: 84px;
+  padding: 6px 4px 7px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: default;
+  text-align: center;
+}
+.desk-icon .di-art { width: 52px; height: 52px; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)); }
+.desk-icon .di-name {
+  font-size: var(--t-sm);
+  line-height: 1.25;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  word-break: break-word;
+  max-width: 100%;
+}
+.desk-icon.selected { background: rgba(var(--accent-rgb), 0.22); }
+.desk-icon.selected .di-name { background: rgb(var(--accent-rgb)); text-shadow: none; }
+.desk-icon.dragging { opacity: 0.55; }
+
+#marquee {
+  position: absolute;
+  border: 1px solid rgba(var(--accent-rgb), 0.9);
+  background: rgba(var(--accent-rgb), 0.2);
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ---------------------------------------------------------------------------
+   WINDOWS
+   -------------------------------------------------------------------------*/
+#windows { position: absolute; inset: 0; z-index: var(--z-window); }
+
+/* One layer per space. Switching spaces slides the whole stack sideways, which
+   is why windows keep their own coordinates and never need re-laying-out. */
+.space-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.window {
+  position: absolute;
+  top: 0; left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  min-height: 150px;
+  border-radius: var(--r-window);
+  background: var(--mat-window);
+  box-shadow: var(--shadow-window);
+  overflow: hidden;
+  contain: layout paint style;
+  will-change: transform;
+}
+.window.key { box-shadow: var(--shadow-window-key); }
+/* Unfocused windows desaturate their chrome — the strongest single cue for
+   which window is actually accepting input. */
+.window:not(.key) .win-title { color: var(--text-3); }
+.window:not(.key) .traffic .tl { background: var(--fill-active) !important; box-shadow: none !important; }
+.window:not(.key) .toolbar { opacity: 0.62; }
+
+/* Position/size are driven by transform + width/height. Transitions are
+   disabled inline during a drag so the window stays glued to the pointer. */
+.window.animate {
+  transition: transform var(--d-window) var(--e-spring),
+              width var(--d-window) var(--e-standard),
+              height var(--d-window) var(--e-standard),
+              border-radius var(--d-window) var(--e-standard),
+              opacity var(--d-base) var(--e-standard);
+}
+.window.opening { animation: win-open var(--d-base) var(--e-decel); }
+@keyframes win-open {
+  from { opacity: 0; transform: translate3d(var(--x), var(--y), 0) scale(0.9); }
+}
+.window.closing { animation: win-close 160ms var(--e-accel) forwards; pointer-events: none; }
+@keyframes win-close {
+  to { opacity: 0; transform: translate3d(var(--x), var(--y), 0) scale(0.92); }
+}
+.window.minimizing { pointer-events: none; }
+
+.window.dragging { cursor: grabbing; }
+.window.resizing { will-change: transform, width, height; }
+
+/* Title bar. Compact by default; apps that want a unified toolbar add
+   .with-toolbar and get the taller variant. */
+.win-bar {
+  position: relative;
+  flex: 0 0 auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--mat-titlebar);
+  box-shadow: inset 0 0.5px 0 var(--edge-top), 0 0.5px 0 var(--sep);
+  cursor: default;
+}
+.win-bar.tall { height: 52px; }
+
+.traffic { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.traffic .tl {
+  all: unset;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  position: relative;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  transition: filter var(--d-instant) linear;
+}
+.traffic .tl svg {
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  color: rgba(0, 0, 0, 0.58);
+  transition: opacity var(--d-instant) linear;
+}
+.traffic:hover .tl svg { opacity: 1; }
+.traffic .tl:active { filter: brightness(0.86); }
+.traffic .tl.close { background: #ff5f57; }
+.traffic .tl.min { background: #febc2e; }
+.traffic .tl.zoom { background: #28c840; }
+
+.win-title {
+  position: absolute;
+  left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+  font-size: var(--t-base);
+  font-weight: var(--w-semibold);
+  color: var(--text);
+  letter-spacing: var(--ls-snug);
+}
+.win-title.inline {
+  position: static;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  pointer-events: auto;
+  margin-left: 2px;
+  max-width: 34%;
+}
+.win-title .wt-text { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-title.inline .wt-text { max-width: 100%; }
+.win-title .wt-icon { width: 15px; height: 15px; opacity: 0.9; }
+.win-bar-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; z-index: 1; }
+
+.win-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  background: var(--mat-content);
+}
+.win-body.plain { background: transparent; }
+
+/* Resize handles sit just outside the frame so the grab target is generous
+   without eating into content hit-testing. */
+.rz { position: absolute; z-index: 6; }
+.rz.n  { top: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.rz.s  { bottom: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.rz.w  { left: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.rz.e  { right: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.rz.nw { top: -4px; left: -4px; width: 16px; height: 16px; cursor: nwse-resize; }
+.rz.ne { top: -4px; right: -4px; width: 16px; height: 16px; cursor: nesw-resize; }
+.rz.sw { bottom: -4px; left: -4px; width: 16px; height: 16px; cursor: nesw-resize; }
+.rz.se { bottom: -4px; right: -4px; width: 16px; height: 16px; cursor: nwse-resize; }
+
+/* Full screen: the window takes the whole display and loses its radius. */
+.window.fullscreen { border-radius: 0; box-shadow: none; }
+.window.fullscreen .rz { display: none; }
+
+/* The tiling preview that appears while you drag toward an edge. */
+#snap-ghost {
+  position: absolute;
+  z-index: 90;
+  border-radius: var(--r-window);
+  background: rgba(var(--accent-rgb), 0.2);
+  box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), 0.7);
+  pointer-events: none;
+  opacity: 0;
+  transition: all var(--d-fast) var(--e-decel);
+}
+#snap-ghost.on { opacity: 1; }
+
+/* ---------------------------------------------------------------------------
+   TOOLBAR + SIDEBAR — shared app furniture
+   -------------------------------------------------------------------------*/
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+  transition: opacity var(--d-base) var(--e-standard);
+}
+.tb-btn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  cursor: default;
+  transition: background-color var(--d-instant) linear, color var(--d-instant) linear;
+}
+.tb-btn:hover { background: var(--fill-hover); color: var(--text); }
+.tb-btn:active { background: var(--fill-active); }
+.tb-btn.on { background: var(--fill-active); color: var(--text); }
+.tb-btn[disabled] { opacity: 0.35; pointer-events: none; }
+.tb-sep { width: 1px; height: 18px; background: var(--sep); margin: 0 3px; }
+.tb-spacer { flex: 1; }
+
+.sidebar {
+  flex: 0 0 auto;
+  width: 190px;
+  min-width: 150px;
+  padding: 8px 10px;
+  background: var(--mat-sidebar);
+  box-shadow: inset -0.5px 0 0 var(--sep);
+  overflow-y: auto;
+}
+.sb-title {
+  padding: 12px 8px 5px;
+  font-size: var(--t-xs);
+  font-weight: var(--w-semibold);
+  color: var(--text-3);
+  letter-spacing: var(--ls-wide);
+}
+.sb-item {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  font-size: var(--t-base);
+  color: var(--text);
+  cursor: default;
+  white-space: nowrap;
+}
+.sb-item:hover { background: var(--fill); }
+.sb-item.on { background: var(--fill-strong); font-weight: var(--w-medium); }
+.sb-item .sb-ico { width: 16px; display: flex; align-items: center; justify-content: center; color: var(--accent); flex: 0 0 16px; }
+.sb-item .sb-label { overflow: hidden; text-overflow: ellipsis; }
+.sb-item .sb-badge { margin-left: auto; font-size: var(--t-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------------------
+   DOCK
+   -------------------------------------------------------------------------*/
+#dock-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-dock);
+  pointer-events: none;
+}
+/* The dock lays its tiles out itself, in absolute coordinates, because
+   magnification has to grow the strip as well as the icons: each tile's
+   position depends on the scaled widths of every tile before it. Flexbox
+   cannot express that, so JS computes the cumulative layout each frame. */
+#dock {
+  position: absolute;
+  border-radius: var(--r-dock);
+  background: var(--mat-dock);
+  box-shadow: var(--shadow-dock), inset 0 0.5px 0 var(--edge-top);
+  pointer-events: auto;
+  transition: transform var(--d-base) var(--e-decel), opacity var(--d-base) var(--e-standard);
+  will-change: transform;
+}
+#dock[data-edge="bottom"] { bottom: 6px; left: 50%; transform: translateX(-50%); }
+#dock[data-edge="left"] { left: 6px; top: 50%; transform: translateY(-50%); }
+#dock[data-edge="right"] { right: 6px; top: 50%; transform: translateY(-50%); }
+
+#dock.hidden[data-edge="bottom"] { transform: translate(-50%, calc(100% + 10px)); }
+#dock.hidden[data-edge="left"] { transform: translate(calc(-100% - 10px), -50%); }
+#dock.hidden[data-edge="right"] { transform: translate(calc(100% + 10px), -50%); }
+
+/* The strip along the screen edge that brings a hidden dock back. */
+#dock-trigger { position: absolute; pointer-events: auto; }
+#dock-trigger[data-edge="bottom"] { left: 0; right: 0; bottom: 0; height: 4px; }
+#dock-trigger[data-edge="left"] { top: 0; bottom: 0; left: 0; width: 4px; }
+#dock-trigger[data-edge="right"] { top: 0; bottom: 0; right: 0; width: 4px; }
+
+.dock-item {
+  position: absolute;
+  width: var(--dock-tile);
+  height: var(--dock-tile);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: default;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+#dock[data-edge="bottom"] .dock-item { bottom: var(--dock-pad); }
+#dock[data-edge="left"] .dock-item { left: var(--dock-pad); }
+#dock[data-edge="right"] .dock-item { right: var(--dock-pad); }
+/* When magnification is off the tiles still need a resting transition so
+   launching and reordering read as motion rather than teleporting. */
+#dock:not([data-magnify="1"]) .dock-item { transition: transform var(--d-fast) var(--e-decel); }
+.dock-item.dragging { z-index: 3; opacity: 0.85; transition: none; }
+#dock[data-edge="left"] .dock-item { transform-origin: left center; }
+#dock[data-edge="right"] .dock-item { transform-origin: right center; }
+.dock-item .di-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+}
+.dock-item.launching { animation: dock-bounce 620ms var(--e-standard) 2; }
+@keyframes dock-bounce {
+  0%, 100% { translate: 0 0; }
+  38% { translate: 0 -26px; }
+  62% { translate: 0 -4px; }
+}
+.dock-item:active .di-art { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)) brightness(0.9); }
+
+/* Running indicator. Sits outside the tile so magnification never moves it. */
+.dock-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-2);
+  opacity: 0;
+  transition: opacity var(--d-fast) var(--e-standard);
+}
+#dock[data-edge="bottom"] .dock-dot { bottom: -4px; left: 50%; translate: -50% 0; }
+#dock[data-edge="left"] .dock-dot { left: -4px; top: 50%; translate: 0 -50%; }
+#dock[data-edge="right"] .dock-dot { right: -4px; top: 50%; translate: 0 -50%; }
+.dock-item.running .dock-dot { opacity: 1; }
+
+.dock-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f2453d;
+  color: #fff;
+  font-size: var(--t-xs);
+  font-weight: var(--w-semibold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-sep { position: absolute; background: var(--sep-strong); }
+#dock[data-edge="bottom"] .dock-sep { width: 1px; height: 62%; bottom: 19%; }
+#dock[data-edge="left"] .dock-sep,
+#dock[data-edge="right"] .dock-sep { height: 1px; width: 62%; left: 19%; }
+
+.dock-tip {
+  position: absolute;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--mat-tooltip);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+  transition: opacity var(--d-fast) var(--e-standard);
+}
+#dock[data-edge="bottom"] .dock-tip { bottom: calc(100% + 12px); left: 50%; translate: -50% 0; }
+#dock[data-edge="left"] .dock-tip { left: calc(100% + 12px); top: 50%; translate: 0 -50%; }
+#dock[data-edge="right"] .dock-tip { right: calc(100% + 12px); top: 50%; translate: 0 -50%; }
+.dock-item.tip-on .dock-tip { opacity: 1; }
+
+/* Minimized windows ride in the dock as live thumbnails. */
+.dock-item.mini .di-art {
+  border-radius: 5px;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px var(--edge-ring), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------------------------------------------------------------------
+   GENIE — the minimize warp
+   A real genie is a mesh deformation. We approximate it convincingly with a
+   perspective squeeze along a curved path: the window narrows toward the dock
+   icon while its top edge lags behind the bottom, which reads as "sucked in".
+   -------------------------------------------------------------------------*/
+.genie {
+  position: absolute;
+  z-index: calc(var(--z-dock) - 1);
+  pointer-events: none;
+  transform-origin: top left;
+  border-radius: var(--r-window);
+  overflow: hidden;
+  box-shadow: var(--shadow-window);
+  will-change: transform, opacity, clip-path;
+}
+.genie.suck { animation: genie-suck var(--genie-dur, 480ms) var(--e-accel) forwards; }
+@keyframes genie-suck {
+  0% {
+    transform: translate3d(var(--x0), var(--y0), 0) scale(1, 1);
+    clip-path: inset(0 0 0 0 round var(--r-window));
+    opacity: 1;
+  }
+  55% {
+    transform: translate3d(calc(var(--x0) + (var(--x1) - var(--x0)) * 0.55),
+                           calc(var(--y0) + (var(--y1) - var(--y0)) * 0.62), 0)
+               scale(0.5, 0.72);
+    clip-path: inset(0 14% 0 14% round 14px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--x1), var(--y1), 0) scale(0.06, 0.1);
+    clip-path: inset(0 42% 0 42% round 20px);
+    opacity: 0.15;
+  }
+}
+.genie.blow { animation: genie-blow var(--genie-dur, 460ms) var(--e-decel) forwards; }
+@keyframes genie-blow {
+  0% {
+    transform: translate3d(var(--x1), var(--y1), 0) scale(0.06, 0.1);
+    clip-path: inset(0 42% 0 42% round 20px);
+    opacity: 0.15;
+  }
+  45% {
+    transform: translate3d(calc(var(--x0) + (var(--x1) - var(--x0)) * 0.55),
+                           calc(var(--y0) + (var(--y1) - var(--y0)) * 0.62), 0)
+               scale(0.5, 0.72);
+    clip-path: inset(0 14% 0 14% round 14px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--x0), var(--y0), 0) scale(1, 1);
+    clip-path: inset(0 0 0 0 round var(--r-window));
+    opacity: 1;
+  }
+}
+/* The simpler "scale" alternative, offered in Settings. */
+.genie.scale-in { animation: genie-scale-in var(--genie-dur, 300ms) var(--e-accel) forwards; }
+@keyframes genie-scale-in {
+  from { transform: translate3d(var(--x0), var(--y0), 0) scale(1); opacity: 1; }
+  to { transform: translate3d(var(--x1), var(--y1), 0) scale(0.08); opacity: 0; }
+}
+.genie.scale-out { animation: genie-scale-out var(--genie-dur, 300ms) var(--e-decel) forwards; }
+@keyframes genie-scale-out {
+  from { transform: translate3d(var(--x1), var(--y1), 0) scale(0.08); opacity: 0; }
+  to { transform: translate3d(var(--x0), var(--y0), 0) scale(1); opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   CONTROLS — the shared widget vocabulary used by every app
+   -------------------------------------------------------------------------*/
+.btn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--control-bg);
+  box-shadow: inset 0 0 0 0.5px var(--control-border), var(--control-shadow);
+  font-size: var(--t-base);
+  color: var(--text);
+  cursor: default;
+  white-space: nowrap;
+  transition: filter var(--d-instant) linear;
+}
+.btn:hover { filter: brightness(1.04); }
+.btn:active { filter: brightness(0.93); }
+.btn[disabled] { opacity: 0.4; pointer-events: none; }
+.btn.primary {
+  background: rgb(var(--accent-rgb));
+  color: var(--accent-text);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.btn.lg { height: 30px; padding: 0 16px; }
+.btn.plain { background: transparent; box-shadow: none; }
+.btn.plain:hover { background: var(--fill-hover); }
+.btn.danger { background: #e2453b; color: #fff; box-shadow: none; }
+
+.field {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-field);
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 0.5px var(--field-border);
+  font-size: var(--t-base);
+  color: var(--text);
+}
+.field:focus { box-shadow: inset 0 0 0 0.5px rgba(var(--accent-rgb), 0.8), 0 0 0 3px rgba(var(--accent-rgb), 0.28); }
+.field::placeholder { color: var(--text-3); }
+textarea.field { height: auto; padding: 6px 8px; line-height: 1.5; resize: none; }
+
+/* Search field with the pill shape and inset glyph. */
+.searchfield { position: relative; display: flex; align-items: center; }
+.searchfield .sf-ico { position: absolute; left: 7px; color: var(--text-3); pointer-events: none; display: flex; }
+.searchfield .field { padding-left: 25px; border-radius: 12px; }
+
+/* Switch. The knob overshoots slightly on the way in — that tiny spring is
+   most of what makes a toggle feel physical. */
+.switch {
+  all: unset;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  background: var(--fill-active);
+  cursor: default;
+  transition: background-color var(--d-base) var(--e-standard);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: translate var(--d-base) var(--e-spring);
+}
+.switch[aria-checked="true"] { background: rgb(var(--accent-rgb)); }
+.switch[aria-checked="true"]::after { translate: 16px 0; }
+
+/* Slider with a filled track. The fill is driven by --p (0–100) from JS. */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+  cursor: default;
+  background: linear-gradient(90deg,
+    rgb(var(--accent-rgb)) 0 var(--p, 50%),
+    var(--fill-active) var(--p, 50%) 100%);
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: default;
+}
+.slider::-moz-range-thumb {
+  width: 16px; height: 16px; border: none; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 0.5px var(--sep);
+}
+.seg button {
+  all: unset;
+  padding: 0 11px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  font-size: var(--t-sm);
+  color: var(--text-2);
+  cursor: default;
+}
+.seg button.on { background: var(--control-bg); color: var(--text); box-shadow: var(--control-shadow); }
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--fill-strong);
+  font-size: var(--t-xs);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+}
+
+/* ---------------------------------------------------------------------------
+   SHEETS + ALERTS
+   Sheets slide out from under the title bar and are modal to their window.
+   -------------------------------------------------------------------------*/
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sheet);
+  background: var(--scrim);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  animation: fade-in var(--d-fast) var(--e-standard);
+}
+@keyframes fade-in { from { opacity: 0; } }
+.sheet {
+  width: min(420px, 86%);
+  padding: 20px;
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  background: var(--mat-sheet);
+  box-shadow: 0 20px 46px -12px rgba(0, 0, 0, 0.42);
+  animation: sheet-drop var(--d-base) var(--e-decel);
+  text-align: center;
+}
+@keyframes sheet-drop { from { transform: translateY(-100%); } }
+.sheet .sh-icon { width: 52px; height: 52px; margin: 0 auto 12px; }
+.sheet .sh-title { font-size: var(--t-base); font-weight: var(--w-bold); margin-bottom: 6px; }
+.sheet .sh-body { font-size: var(--t-sm); color: var(--text-2); line-height: 1.45; margin-bottom: 16px; }
+.sheet .sh-actions { display: flex; flex-direction: column; gap: 8px; }
+.sheet .sh-actions .btn { height: 26px; width: 100%; }
+
+/* ---------------------------------------------------------------------------
+   TOASTS / notification banners
+   -------------------------------------------------------------------------*/
+#toasts {
+  position: absolute;
+  top: calc(var(--h-menubar) + 8px);
+  right: 10px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 336px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--r-panel);
+  background: var(--mat-popover);
+  box-shadow: var(--shadow-menu);
+  pointer-events: auto;
+  cursor: default;
+  animation: toast-in var(--d-base) var(--e-decel);
+  will-change: transform, opacity;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateX(24px) scale(0.96); } }
+.toast.out { animation: toast-out var(--d-fast) var(--e-accel) forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateX(24px) scale(0.96); } }
+.toast .to-art { width: 34px; height: 34px; flex: 0 0 34px; }
+.toast .to-main { flex: 1; min-width: 0; }
+.toast .to-title { font-size: var(--t-sm); font-weight: var(--w-semibold); }
+.toast .to-body { font-size: var(--t-sm); color: var(--text-2); line-height: 1.35; margin-top: 1px; word-wrap: break-word; }
+.toast .to-time { font-size: var(--t-xs); color: var(--text-3); flex: 0 0 auto; }
+
+/* ---------------------------------------------------------------------------
+   Utility
+   -------------------------------------------------------------------------*/
+.hidden { display: none !important; }
+.spacer { flex: 1; }
+.row { display: flex; align-items: center; gap: 8px; }
+.col { display: flex; flex-direction: column; }
+.muted { color: var(--text-2); }
+.dim { color: var(--text-3); }
+.mono { font-family: var(--font-mono); font-variant-ligatures: none; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Keyboard focus is the one place we draw a hard ring. Pointer interaction
+   never shows it, which keeps the chrome clean without failing a11y. */
+:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.9);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
