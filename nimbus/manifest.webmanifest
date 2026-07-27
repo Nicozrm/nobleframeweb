@@ -1,0 +1,26 @@
+{
+  "name": "Nimbus",
+  "short_name": "Nimbus",
+  "description": "An original desktop environment that runs entirely in the browser. A window manager with snap layouts, a centred taskbar, Start, quick settings and eight applications over a file system that stays on your device.",
+  "id": "/nimbus/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#10306a",
+  "theme_color": "#f3f3f3",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "File Explorer", "url": "./?app=explorer" },
+    { "name": "Notepad", "url": "./?app=notepad" },
+    { "name": "Terminal", "url": "./?app=terminal" },
+    { "name": "Settings", "url": "./?app=settings" }
+  ]
+}
