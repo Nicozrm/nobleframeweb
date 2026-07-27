@@ -3,20 +3,35 @@
  * Optimized for performance and accessibility
  */
 
-// Initialize when DOM is ready
+// Initialize when DOM is ready. Each feature is isolated: one throwing must not
+// take the rest of the page down with it.
 document.addEventListener('DOMContentLoaded', () => {
-    registerServiceWorker();
-    initCurtain();
-    initNavigation();
-    initCookieBanner();
-    initNewsletterForm();
-    initSmoothScroll();
-    initScrollEffects();
-    initLazyImages();
-    initBackToTop();
-    initThemeToggle();
-    initPageTransitions();
+    // The curtain first and on its own — it covers the whole viewport, so
+    // nothing else may ever come between it and being dismissed.
+    boot(initCurtain);
+
+    [
+        registerServiceWorker,
+        initNavigation,
+        initMobileMenu,
+        initCookieBanner,
+        initNewsletterForm,
+        initSmoothScroll,
+        initScrollEffects,
+        initLazyImages,
+        initBackToTop,
+        initThemeToggle,
+        initPageTransitions,
+    ].forEach(boot);
 });
+
+function boot(init) {
+    try {
+        init();
+    } catch (error) {
+        console.error(`${init.name} failed:`, error);
+    }
+}
 
 /**
  * Register Service Worker
@@ -35,19 +50,20 @@ function registerServiceWorker() {
 
 /**
  * Curtain Loading Animation
+ *
+ * The parting is driven entirely by CSS, so it happens with or without this
+ * function. All that is done here is taking the spent element out of the
+ * document. It is deliberately not gated on `load`: a single stalled font or
+ * image on a phone would otherwise hold a full-screen black overlay in place
+ * indefinitely, which is exactly the black screen this replaces.
  */
+const CURTAIN_TOTAL_MS = 3200; // 1.8s hold + 1.2s parting, matching the CSS
+
 function initCurtain() {
     const curtain = document.getElementById('curtainOverlay');
     if (!curtain) return;
 
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            curtain.classList.add('open');
-            setTimeout(() => {
-                curtain.remove();
-            }, 1500);
-        }, 1800);
-    });
+    setTimeout(() => curtain.remove(), CURTAIN_TOTAL_MS);
 }
 
 /**
@@ -65,7 +81,49 @@ function initNavigation() {
         }
     };
 
-    window.addEventListener('scroll', throttle(handleScroll, 16));
+    handleScroll();
+    window.addEventListener('scroll', throttle(handleScroll, 16), { passive: true });
+}
+
+/**
+ * Mobile Menu
+ *
+ * The markup and styling for this existed but nothing ever opened it, which
+ * left phones with no navigation at all below the desktop breakpoint.
+ */
+function initMobileMenu() {
+    const toggle = document.getElementById('navMobileToggle');
+    const menu = document.getElementById('mobileMenu');
+    if (!toggle || !menu) return;
+
+    const setOpen = (open) => {
+        menu.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+        menu.setAttribute('aria-hidden', String(!open));
+        document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    toggle.addEventListener('click', () => {
+        setOpen(!menu.classList.contains('open'));
+    });
+
+    // Following a link should close the menu behind it.
+    menu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menu.classList.contains('open')) {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+
+    // Rotating into the desktop layout hides the menu; drop the scroll lock too.
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+        if (e.matches) setOpen(false);
+    });
 }
 
 /**
@@ -225,19 +283,27 @@ function initSmoothScroll() {
  * Scroll Effects
  */
 function initScrollEffects() {
-    const fadeElements = document.querySelectorAll('.fade-in, .fade-in-left, .fade-in-right');
-    
-    if (!fadeElements.length) return;
+    // Each entry maps a selector to the class that reveals it. `.stagger-item`
+    // was previously left out, so those cards never became visible.
+    const groups = [
+        ['.fade-in, .fade-in-left, .fade-in-right', 'visible'],
+        ['.stagger-item', 'in-view'],
+    ];
 
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries, obs) => {
         entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-            }
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add(entry.target.dataset.revealClass);
+            obs.unobserve(entry.target);
         });
     }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
-    fadeElements.forEach(el => observer.observe(el));
+    groups.forEach(([selector, revealClass]) => {
+        document.querySelectorAll(selector).forEach(el => {
+            el.dataset.revealClass = revealClass;
+            observer.observe(el);
+        });
+    });
 }
 
 /**

@@ -246,17 +246,19 @@ MAGNETIC BUTTONS
 }
 
 /* ════════════════════════════════════════════════════════════
-TYPING EFFECT
+HERO TITLE REVEAL
 ════════════════════════════════════════════════════════════ */
 
-.typing-text {
-    border-right: 2px solid var(--gold);
-    animation: blink 1s step-end infinite;
+/* The title is visible by default and only animated once the script opts a line
+   in, so the hero is never blank if the script does not run. */
+.title-line-reveal {
+    animation: title-line-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-@keyframes blink {
-    50% {
-        border-color: transparent;
+@keyframes title-line-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.4em);
     }
 }
 
