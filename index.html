@@ -167,6 +167,10 @@
     <!-- Fonts with font-display: swap -->
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
     
+    <!-- Marks the document as scripted, so styles that hide content until a
+         script reveals it only apply where such a script can actually run. -->
+    <script>document.documentElement.classList.add('js');</script>
+
     <!-- Critical CSS -->
     <style>
         /* Critical Path CSS - Above the fold */
@@ -178,21 +182,26 @@
         .nav-main{display:flex;justify-content:space-between;align-items:center;padding:20px 60px}
         .hero{min-height:100vh;display:flex;position:relative;overflow:hidden}
         .hero-content{width:50%;display:flex;flex-direction:column;justify-content:center;padding:120px 80px}
-        .curtain-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;pointer-events:none}
-        .curtain-left,.curtain-right{width:50%;height:100%;background:var(--black);transition:transform 1.2s cubic-bezier(.76,0,.24,1)}
-        .curtain-overlay.open .curtain-left{transform:translateX(-100%)}
-        .curtain-overlay.open .curtain-right{transform:translateX(100%)}
+
+        /* Curtain — opens by itself. The animation is the source of truth, so the
+           page can never stay black if JavaScript or the load event never arrive. */
+        .curtain-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;pointer-events:none;animation:curtain-retire 0s linear 3.2s forwards}
+        .curtain-left,.curtain-right{width:50%;height:100%;background:var(--black)}
+        .curtain-left{animation:curtain-part-left 1.2s cubic-bezier(.76,0,.24,1) 1.8s forwards}
+        .curtain-right{animation:curtain-part-right 1.2s cubic-bezier(.76,0,.24,1) 1.8s forwards}
+        @keyframes curtain-part-left{to{transform:translateX(-100%)}}
+        @keyframes curtain-part-right{to{transform:translateX(100%)}}
+        @keyframes curtain-retire{to{visibility:hidden}}
+        @media (prefers-reduced-motion:reduce){.curtain-overlay{display:none!important}}
     </style>
-    
-    <!-- Deferred CSS -->
-    <link rel="preload" href="./css/styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="./css/styles.css"></noscript>
-    
-    <link rel="preload" href="./css/extras.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="./css/extras.css"></noscript>
-    
-    <link rel="preload" href="./css/wow-features.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="./css/wow-features.css"></noscript>
+    <noscript><style>.curtain-overlay{display:none!important}</style></noscript>
+
+    <!-- Stylesheets. Loaded as plain stylesheets on purpose: the preload+onload
+         swap silently leaves the page unstyled wherever it is not honoured. -->
+    <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/extras.css">
+    <link rel="stylesheet" href="./css/wow-features.css">
+    <link rel="stylesheet" href="./css/home.css">
 </head>
 <body>
     <!-- Curtain Loading Animation -->
@@ -245,11 +254,11 @@
                 <li role="none"><a href="./pages/referenzen.html" role="menuitem">Referenzen</a></li>
                 <li role="none"><a href="./pages/kompetenzen.html" role="menuitem">Kompetenzen</a></li>
                 <li role="none"><a href="./pages/portfolio.html" role="menuitem">Portfolio</a></li>
-                <li role="none"><a href="./pages/tools.html" role="menuitem">Tools</a></li>
-                <li role="none"><a href="./pages/labs.html" role="menuitem">Labs</a></li>
-                <li role="none"><a href="./pages/showcase.html" role="menuitem">Showcase</a></li>
-                <li role="none"><a href="./pages/faq.html" role="menuitem">FAQ</a></li>
-                <li role="none"><a href="./pages/karriere.html" role="menuitem">Karriere</a></li>
+                <li role="none" class="nav-secondary"><a href="./pages/tools.html" role="menuitem">Tools</a></li>
+                <li role="none" class="nav-secondary"><a href="./pages/labs.html" role="menuitem">Labs</a></li>
+                <li role="none" class="nav-secondary"><a href="./pages/showcase.html" role="menuitem">Showcase</a></li>
+                <li role="none" class="nav-secondary"><a href="./pages/faq.html" role="menuitem">FAQ</a></li>
+                <li role="none" class="nav-secondary"><a href="./pages/karriere.html" role="menuitem">Karriere</a></li>
                 <li role="none"><a href="./pages/kontakt.html" role="menuitem">Kontakt</a></li>
             </ul>
             
@@ -562,12 +571,12 @@
     <div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Cookie-Einstellungen" aria-hidden="true">
         <div class="cookie-content">
             <div class="cookie-text">
-                <h4>Cookie-Einstellungen</h4>
+                <h3>Cookie-Einstellungen</h3>
                 <p>Wir verwenden technisch notwendige Cookies für den Betrieb dieser Website. <a href="./pages/datenschutz.html">Mehr erfahren</a></p>
             </div>
-            <div class="cookie-buttons">
-                <button class="cookie-btn cookie-accept" id="cookieAccept">Alle akzeptieren</button>
-                <button class="cookie-btn cookie-decline" id="cookieDecline">Nur notwendige</button>
+            <div class="cookie-actions">
+                <button class="cookie-btn cookie-btn-primary" id="cookieAccept">Alle akzeptieren</button>
+                <button class="cookie-btn cookie-btn-secondary" id="cookieDecline">Nur notwendige</button>
             </div>
         </div>
     </div>

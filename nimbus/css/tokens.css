@@ -1,0 +1,237 @@
+/* ============================================================================
+   NIMBUS — design tokens
+
+   A Fluent-style system: layered surfaces, a translucent "mica" base tinted by
+   the wallpaper behind it, acrylic for anything that floats, one accent colour
+   that runs through every control, and 8px corners on everything above the
+   desktop.
+
+   Light and dark are both first-class. `:root[data-theme]` is authoritative;
+   with no attribute the system preference decides.
+   ========================================================================== */
+
+:root {
+  /* ── Typography ─────────────────────────────────────────────────────── */
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+             'Inter', 'Noto Sans', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'Cascadia Mono', 'SF Mono', Consolas,
+               'Liberation Mono', monospace;
+
+  --t-caption: 12px;
+  --t-body: 14px;
+  --t-body-lg: 16px;
+  --t-subtitle: 20px;
+  --t-title: 28px;
+  --t-display: 40px;
+
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-semibold: 600;
+
+  /* ── Geometry ───────────────────────────────────────────────────────── */
+  --r-control: 4px;
+  --r-surface: 7px;
+  --r-overlay: 8px;
+  --r-window: 8px;
+  --r-round: 999px;
+
+  --taskbar-h: 48px;
+
+  /* ── Motion ─────────────────────────────────────────────────────────── */
+  /* Fluent's point-to-point curve: quick to leave, slow to settle. */
+  --e-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-accel: cubic-bezier(0.7, 0, 1, 0.5);
+  --e-decel: cubic-bezier(0.1, 0.9, 0.2, 1);
+
+  --d-fast: 130ms;
+  --d-base: 220ms;
+  --d-slow: 340ms;
+
+  /* ── Accent ─────────────────────────────────────────────────────────── */
+  /* Overridden at runtime by Settings; these are the defaults. */
+  --accent-rgb: 0, 120, 212;
+  --accent: rgb(var(--accent-rgb));
+  --accent-hover: rgb(var(--accent-rgb) / 0.9);
+  --accent-press: rgb(var(--accent-rgb) / 0.8);
+  --on-accent: #fff;
+
+  --z-desktop: 1;
+  --z-window: 100;
+  --z-taskbar: 900;
+  --z-flyout: 1000;
+  --z-overlay: 1200;
+  --z-toast: 1400;
+  --z-session: 2000;
+}
+
+/* ── Light ─────────────────────────────────────────────────────────────── */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --text: #1a1a1a;
+  --text-2: #5d5d5d;
+  --text-3: #8a8a8a;
+  --text-disabled: #a4a4a4;
+  --on-solid: #fff;
+
+  /* Layered surfaces, lightest at the back. */
+  --layer-base: #f3f3f3;
+  --layer-card: #fbfbfb;
+  --layer-card-alt: #f6f6f6;
+  --layer-solid: #ffffff;
+  --layer-smoke: rgba(0, 0, 0, 0.3);
+
+  /* Mica: the window body, faintly showing the wallpaper. */
+  --mica: rgba(243, 243, 243, 0.82);
+  --mica-alt: rgba(238, 238, 238, 0.86);
+  /* Acrylic: anything that floats above a window. */
+  --acrylic: rgba(252, 252, 252, 0.78);
+  --acrylic-thin: rgba(255, 255, 255, 0.6);
+
+  --stroke: rgba(0, 0, 0, 0.0578);
+  --stroke-strong: rgba(0, 0, 0, 0.1);
+  --stroke-control: rgba(0, 0, 0, 0.0578);
+  --stroke-focus: #1a1a1a;
+
+  --fill-subtle: rgba(0, 0, 0, 0.0373);
+  --fill: rgba(0, 0, 0, 0.0605);
+  --fill-strong: rgba(0, 0, 0, 0.0924);
+  --fill-control: rgba(255, 255, 255, 0.7);
+  --fill-control-hover: rgba(249, 249, 249, 0.5);
+
+  --shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.14);
+  --shadow-window: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+  --shadow-window-key: 0 32px 64px rgba(0, 0, 0, 0.24), 0 2px 21px rgba(0, 0, 0, 0.14);
+
+  --scroll-thumb: rgba(0, 0, 0, 0.28);
+}
+
+/* ── Dark ──────────────────────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --text: #ffffff;
+  --text-2: rgba(255, 255, 255, 0.786);
+  --text-3: rgba(255, 255, 255, 0.545);
+  --text-disabled: rgba(255, 255, 255, 0.363);
+  --on-solid: #000;
+
+  --layer-base: #202020;
+  --layer-card: #2b2b2b;
+  --layer-card-alt: #272727;
+  --layer-solid: #1c1c1c;
+  --layer-smoke: rgba(0, 0, 0, 0.3);
+
+  --mica: rgba(32, 32, 32, 0.82);
+  --mica-alt: rgba(28, 28, 28, 0.86);
+  --acrylic: rgba(44, 44, 44, 0.8);
+  --acrylic-thin: rgba(58, 58, 58, 0.6);
+
+  --stroke: rgba(255, 255, 255, 0.0698);
+  --stroke-strong: rgba(255, 255, 255, 0.12);
+  --stroke-control: rgba(255, 255, 255, 0.0698);
+  --stroke-focus: #ffffff;
+
+  --fill-subtle: rgba(255, 255, 255, 0.0326);
+  --fill: rgba(255, 255, 255, 0.0605);
+  --fill-strong: rgba(255, 255, 255, 0.0837);
+  --fill-control: rgba(255, 255, 255, 0.0605);
+  --fill-control-hover: rgba(255, 255, 255, 0.0837);
+
+  --shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.4);
+  --shadow-window: 0 8px 16px rgba(0, 0, 0, 0.4), 0 0 2px rgba(0, 0, 0, 0.3);
+  --shadow-window-key: 0 32px 64px rgba(0, 0, 0, 0.56), 0 2px 21px rgba(0, 0, 0, 0.4);
+
+  --scroll-thumb: rgba(255, 255, 255, 0.33);
+
+  --accent-rgb: 96, 205, 255;
+  --on-accent: #000;
+}
+
+/* Follow the system when the user has not chosen. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --text: #ffffff;
+    --text-2: rgba(255, 255, 255, 0.786);
+    --text-3: rgba(255, 255, 255, 0.545);
+    --text-disabled: rgba(255, 255, 255, 0.363);
+    --on-solid: #000;
+
+    --layer-base: #202020;
+    --layer-card: #2b2b2b;
+    --layer-card-alt: #272727;
+    --layer-solid: #1c1c1c;
+
+    --mica: rgba(32, 32, 32, 0.82);
+    --mica-alt: rgba(28, 28, 28, 0.86);
+    --acrylic: rgba(44, 44, 44, 0.8);
+    --acrylic-thin: rgba(58, 58, 58, 0.6);
+
+    --stroke: rgba(255, 255, 255, 0.0698);
+    --stroke-strong: rgba(255, 255, 255, 0.12);
+    --stroke-control: rgba(255, 255, 255, 0.0698);
+    --stroke-focus: #ffffff;
+
+    --fill-subtle: rgba(255, 255, 255, 0.0326);
+    --fill: rgba(255, 255, 255, 0.0605);
+    --fill-strong: rgba(255, 255, 255, 0.0837);
+    --fill-control: rgba(255, 255, 255, 0.0605);
+    --fill-control-hover: rgba(255, 255, 255, 0.0837);
+
+    --shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.4);
+    --shadow-window: 0 8px 16px rgba(0, 0, 0, 0.4), 0 0 2px rgba(0, 0, 0, 0.3);
+    --shadow-window-key: 0 32px 64px rgba(0, 0, 0, 0.56), 0 2px 21px rgba(0, 0, 0, 0.4);
+
+    --scroll-thumb: rgba(255, 255, 255, 0.33);
+    --accent-rgb: 96, 205, 255;
+    --on-accent: #000;
+  }
+}
+
+/* ── Materials ─────────────────────────────────────────────────────────── */
+/* Backdrop filters are expensive and not universally supported. Each material
+   carries an opaque-enough colour on its own; the blur is the enhancement. */
+
+.mica {
+  background: var(--mica);
+}
+
+.acrylic {
+  background: var(--acrylic);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mica {
+    background: var(--mica);
+    -webkit-backdrop-filter: saturate(1.6) blur(28px);
+    backdrop-filter: saturate(1.6) blur(28px);
+  }
+  .acrylic {
+    background: var(--acrylic);
+    -webkit-backdrop-filter: saturate(1.25) blur(34px);
+    backdrop-filter: saturate(1.25) blur(34px);
+  }
+}
+
+/* Transparency off — the accessibility setting, and the fallback when the
+   compositor cannot afford it. */
+:root[data-transparency="off"] .mica { background: var(--layer-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-transparency="off"] .acrylic { background: var(--layer-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-fast: 1ms;
+    --d-base: 1ms;
+    --d-slow: 1ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

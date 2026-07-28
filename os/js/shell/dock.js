@@ -23,6 +23,7 @@ import { appIcon, glyph } from '../core/icons.js';
 import { play } from '../core/sound.js';
 import { openMenu, contextMenu } from './menus.js';
 import { wm } from './windows.js';
+import { isCompact } from './compact.js';
 import { registry, DEFAULT_DOCK } from '../apps/registry.js';
 
 const GAP = 6;
@@ -36,8 +37,11 @@ let tiles = [];             // { kind, el, appId?, win?, base }
 let pointer = null;         // local coordinate along the dock axis, or null
 let hideTimer = 0;
 
-const isVertical = () => prefs.get('dockEdge') !== 'bottom';
-const tileSize = () => Number(prefs.get('dockSize')) || 54;
+/* Compact mode pins the dock to the bottom regardless of the stored
+   preference: a vertical strip would eat a third of a phone's width. */
+const dockEdge = () => (isCompact() ? 'bottom' : prefs.get('dockEdge'));
+const isVertical = () => dockEdge() !== 'bottom';
+const tileSize = () => (isCompact() ? 48 : Number(prefs.get('dockSize')) || 54);
 
 /* ---------------------------------------------------------------------------
    Persistence of the user's arrangement
@@ -74,7 +78,7 @@ function makeTile({ kind, appId, win, label, art, onClick, onContext }) {
 function build() {
   const size = tileSize();
   dockEl.style.setProperty('--dock-tile', size + 'px');
-  dockEl.dataset.edge = prefs.get('dockEdge');
+  dockEl.dataset.edge = dockEdge();
   dockEl.dataset.magnify = prefs.get('dockMagnify') ? '1' : '0';
   dockEl.textContent = '';
   tiles = [];
@@ -218,7 +222,9 @@ function falloff(distance, radius) {
 function layout() {
   const size = tileSize();
   const vertical = isVertical();
-  const magnify = prefs.get('dockMagnify') && pointer != null;
+  // Magnification tracks a pointer the user can see. A finger covers the tile
+  // it is over, so on touch it only makes the dock jump around.
+  const magnify = prefs.get('dockMagnify') && pointer != null && !isCompact();
   const maxScale = Number(prefs.get('dockMagnifyMax')) || 1.9;
   const radius = (size + GAP) * INFLUENCE;
 
@@ -257,7 +263,7 @@ function layout() {
     const offset = centre - base / 2;
     if (vertical) {
       t.el.style.top = offset + 'px';
-      t.el.style.transformOrigin = prefs.get('dockEdge') === 'left' ? 'left center' : 'right center';
+      t.el.style.transformOrigin = dockEdge() === 'left' ? 'left center' : 'right center';
     } else {
       t.el.style.left = offset + 'px';
       t.el.style.transformOrigin = 'bottom center';
@@ -322,7 +328,7 @@ function enableReorder(tile) {
    -------------------------------------------------------------------------*/
 function applyAutohide() {
   const hide = prefs.get('dockAutohide');
-  triggerEl.dataset.edge = prefs.get('dockEdge');
+  triggerEl.dataset.edge = dockEdge();
   triggerEl.classList.toggle('hidden', !hide);
   dockEl.classList.toggle('hidden', hide);
 }
@@ -376,6 +382,7 @@ export function initDock() {
   });
 
   const rebuild = raf(build);
+  bus.on('compact:change', rebuild);
   bus.on('win:open', rebuild);
   bus.on('win:close', rebuild);
   bus.on('win:minimize', rebuild);

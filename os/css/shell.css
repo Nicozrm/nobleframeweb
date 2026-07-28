@@ -25,6 +25,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  /* Let the optical-size axis do the work: 13px menu text gets the taller,
+     looser cut and a 28px heading gets the tight one, without us maintaining
+     a second set of letter-spacing values per size. */
+  font-optical-sizing: auto;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -152,8 +156,15 @@ button { font: inherit; color: inherit; }
   letter-spacing: var(--ls-snug);
   transition: background-color var(--d-instant) linear;
 }
-.mb-item:hover, .mb-item.open { background: var(--fill-hover); }
-.mb-item.open { background: rgba(var(--accent-rgb), 0.9); color: #fff; }
+/* A menu-bar title lights up when its menu is *open*, and not merely on hover
+   — the bar is a set of menus, not a row of buttons, and a highlight that
+   follows the pointer across it reads as noise.
+
+   The fill is mixed from currentColor rather than taken from a fixed token
+   because this bar flips its text between dark and light depending on how
+   bright the wallpaper behind it is. A fixed dark tint would vanish on the
+   half of that range where the text has already gone white. */
+.mb-item.open { background: color-mix(in srgb, currentColor 17%, transparent); }
 .mb-item.brand { font-size: 15px; padding: 0 10px; }
 .mb-item.app-name { font-weight: var(--w-bold); letter-spacing: var(--ls-tight); }
 .mb-item.overflow { display: none; }
@@ -173,8 +184,11 @@ button { font: inherit; color: inherit; }
   color: var(--text);
   transition: background-color var(--d-instant) linear;
 }
-.mb-status:hover, .mb-status.open { background: var(--fill-hover); }
+/* Status items behave the same way, with one exception: the ones that open a
+   control panel take a filled accent chip while their panel is up, which is
+   how a menu-bar control reads as switched-on rather than merely selected. */
 .mb-status.open { background: rgba(var(--accent-rgb), 0.9); color: #fff; }
+.mb-status.plain.open { background: color-mix(in srgb, currentColor 17%, transparent); color: inherit; }
 .mb-clock {
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--ls-snug);
@@ -283,8 +297,18 @@ button { font: inherit; color: inherit; }
   padding: 1px 5px;
   border-radius: 4px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-  word-break: break-word;
   max-width: 100%;
+  /* `break-word` was splitting "readme.txt" into "read / me.txt". A desktop
+     wraps at word boundaries, breaks inside a word only when that single word
+     cannot fit on a line by itself, and gives up after two lines with an
+     ellipsis rather than growing the icon. */
+  word-break: normal;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .desk-icon.selected { background: rgba(var(--accent-rgb), 0.22); }
 .desk-icon.selected .di-name { background: rgb(var(--accent-rgb)); text-shadow: none; }
@@ -370,6 +394,55 @@ button { font: inherit; color: inherit; }
   cursor: default;
 }
 .win-bar.tall { height: 52px; }
+
+/* A window that has a sidebar wears it full height. The sidebar material runs
+   up behind the window controls and the toolbar spans only the content column
+   — the divider between them is one unbroken line from the top edge of the
+   window to the bottom, and the toolbar's baseline hairline stops at it. This
+   is what makes a two-pane window read as one object with a split, rather than
+   as a title bar sitting on top of two panes.
+
+   :has() keeps this in CSS: no app has to remember to set a class, and a
+   window that grows or loses a sidebar picks the right chrome up on its own. */
+.window:has(.win-body > .sidebar) .win-bar {
+  background: linear-gradient(to right,
+              var(--mat-sidebar) 0 var(--sidebar-w),
+              var(--mat-titlebar) var(--sidebar-w));
+  box-shadow: inset 0 0.5px 0 var(--edge-top);
+}
+.window:has(.win-body > .sidebar) .win-bar::before {
+  content: '';
+  position: absolute;
+  left: var(--sidebar-w);
+  top: 0;
+  bottom: 0;
+  width: 0.5px;
+  background: var(--sep);
+}
+.window:has(.win-body > .sidebar) .win-bar::after {
+  content: '';
+  position: absolute;
+  left: var(--sidebar-w);
+  right: 0;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+/* Reserve the sidebar column for the window controls so the first toolbar
+   control lands just past the divider instead of floating over the sidebar. */
+.window:has(.win-body > .sidebar) .traffic {
+  flex: 0 0 calc(var(--sidebar-w) - 20px);
+}
+.window:has(.win-body > .sidebar) .win-title.inline { margin-left: 6px; }
+
+/* The body's opaque content fill would otherwise stack under the sidebar and
+   make it read as two different materials — a near-solid panel below the title
+   bar, a translucent one behind the window controls. Let only the content pane
+   carry that fill, so the sidebar is one uniform translucent column from the
+   top edge of the window to the bottom and the wallpaper shows through all of
+   it, which is the entire point of a vibrant sidebar. */
+.window:has(.win-body > .sidebar) .win-body { background: transparent; }
+.window:has(.win-body > .sidebar) .win-body > :not(.sidebar) { background: var(--mat-content); }
 
 .traffic { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .traffic .tl {
@@ -498,7 +571,7 @@ button { font: inherit; color: inherit; }
 
 .sidebar {
   flex: 0 0 auto;
-  width: 190px;
+  width: var(--sidebar-w);
   min-width: 150px;
   padding: 8px 10px;
   background: var(--mat-sidebar);

@@ -106,8 +106,8 @@ BACK TO TOP BUTTON
 
 .back-to-top {
     position: fixed;
-    bottom: 100px;
-    right: 32px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    right: 20px;
     width: 48px;
     height: 48px;
     background: var(--bg-secondary);
@@ -193,10 +193,12 @@ BREADCRUMB NAVIGATION
 THEME TOGGLE (DARK/LIGHT MODE)
 ════════════════════════════════════════════════════════════ */
 
+/* Docked to the bottom rail with the back-to-top button. At the top right it
+   sat on top of the navigation and, on phones, over the open menu. */
 .theme-toggle {
     position: fixed;
-    top: 100px;
-    right: 32px;
+    bottom: calc(36px + env(safe-area-inset-bottom));
+    right: 20px;
     width: 48px;
     height: 48px;
     background: var(--bg-secondary);

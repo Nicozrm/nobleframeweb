@@ -3,15 +3,27 @@
  * Premium Interaktionen & Effekte
  */
 
-// Initialize WOW features
+// Matches the curtain timing in the critical CSS of index.html.
+const CURTAIN_SETTLED_MS = 2600;
+
+// Initialize WOW features. Each is isolated so one failure cannot strand the
+// others — these effects sit on top of the page and must never break it.
 document.addEventListener('DOMContentLoaded', () => {
-    initCustomCursor();
-    initSpotlight();
-    initCommandPalette();
-    initScrollProgress();
-    initMagneticButtons();
-    initTypingEffect();
-    initLightbox();
+    [
+        initCustomCursor,
+        initSpotlight,
+        initCommandPalette,
+        initScrollProgress,
+        initMagneticButtons,
+        initHeroReveal,
+        initLightbox,
+    ].forEach((init) => {
+        try {
+            init();
+        } catch (error) {
+            console.error(`${init.name} failed:`, error);
+        }
+    });
 });
 
 /**
@@ -270,29 +282,25 @@ function initMagneticButtons() {
 }
 
 /**
- * Typing Effect for Hero Text
+ * Hero Title Reveal
+ *
+ * Staggers the existing title lines in. The markup is never emptied — an
+ * earlier version retyped the title character by character from `textContent`,
+ * which threw away the styled spans and left the hero blank for seconds (a
+ * black first screen on phones) whenever the timer was throttled or the script
+ * was interrupted.
  */
-function initTypingEffect() {
+function initHeroReveal() {
     const heroTitle = document.querySelector('.hero h1, .hero-title');
     if (!heroTitle) return;
-    
-    const text = heroTitle.textContent;
-    heroTitle.textContent = '';
-    heroTitle.classList.add('typing-text');
-    
-    let i = 0;
-    const type = () => {
-        if (i < text.length) {
-            heroTitle.textContent += text.charAt(i);
-            i++;
-            setTimeout(type, 50 + Math.random() * 50);
-        } else {
-            heroTitle.classList.remove('typing-text');
-        }
-    };
-    
-    // Start after curtain opens
-    setTimeout(type, 2500);
+
+    const lines = heroTitle.querySelectorAll('.title-line');
+    if (!lines.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    lines.forEach((line, i) => {
+        line.style.animationDelay = `${CURTAIN_SETTLED_MS + i * 140}ms`;
+        line.classList.add('title-line-reveal');
+    });
 }
 
 /**

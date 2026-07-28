@@ -22,6 +22,9 @@ not of copied material.
 | Sound design | Synthesised per cue with the Web Audio API from oscillators and filtered noise. **There is not a single audio file in this repository.** |
 | Source code | Written for this project. No framework, no build step, no third-party runtime dependencies. |
 
+The one asset in this project that was **not** authored here is the interface
+typeface — see §2.1.
+
 ## 2. What is deliberately not here
 
 - **No vendor trademarks.** The system, its features and its applications are
@@ -31,13 +34,9 @@ not of copied material.
   describe any part of this software.
 - **No vendor logos or symbol sets.** The leftmost menu is the Greek letter
   omega, drawn as a path.
-- **No vendor fonts.** The interface requests the *native UI font of the
-  viewer's own device* through the standard `system-ui` / `-apple-system` /
-  `Segoe UI` CSS stack. This is the documented, intended mechanism for using a
-  platform's own interface font: the font is supplied by the reader's operating
-  system, is never bundled, never served from this origin, and never
-  redistributed. On a Mac the interface renders in that Mac's system font; on
-  Windows, in that PC's; on Linux, in whatever that system provides.
+- **No vendor fonts.** No operating-system vendor's typeface is bundled,
+  served, embedded, subsetted, renamed or redistributed here, in whole or in
+  part. See §2.1 for what *is* served.
 - **No vendor wallpapers, sounds, cursors, or other assets** in any form,
   including traced, re-drawn, or "inspired-by" reproductions of specific
   artwork.
@@ -47,7 +46,29 @@ not of copied material.
   name, its own mark, its own palette and its own icon language, and never
   presents itself as another vendor's product.
 
-## 3. On interface conventions
+### 2.1 The interface typeface
+
+The interface is set in **Inter**, by Rasmus Andersson and the Inter Project
+Authors, licensed under the **SIL Open Font License, Version 1.1**. The licence
+is reproduced verbatim at [`fonts/LICENSE-Inter.txt`](./fonts/LICENSE-Inter.txt).
+
+Inter is an independent open-source typeface. It is not, and is not derived
+from, any operating-system vendor's font. It is bundled here as
+`fonts/inter-var-latin.woff2` — a Latin-and-symbols subset of the variable
+font, produced with `fonttools` from the upstream release.
+
+The OFL permits bundling, embedding, subsetting and redistribution, including
+in a commercial project, on three conditions, all of which are met here:
+
+| OFL condition | How this project meets it |
+|---|---|
+| The font may not be sold on its own | It is not sold; it ships as part of a web interface. |
+| The licence and copyright notice must travel with the font | `fonts/LICENSE-Inter.txt` ships alongside it, and this notice and `css/tokens.css` both name the origin. |
+| A Reserved Font Name may not be used for a modified copy | Inter's copyright line **declares no Reserved Font Name**, so this clause imposes nothing here. The subset is nonetheless served under the CSS family `"Omega UI"` rather than *Inter*, so a locally modified file is never distributed under the upstream name. That rename is a naming convention for this project, not a claim of authorship. |
+
+The font stack still puts the reader's own platform UI font first, so a device
+that already provides one uses it and never downloads Inter at all. Inter is
+the fallback for devices that do not.
 
 The following are **functional interface conventions**, implemented across many
 independent operating systems, desktop environments and open-source projects:

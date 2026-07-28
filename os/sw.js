@@ -16,11 +16,13 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
 
+  './fonts/inter-var-latin.woff2',
+
   './css/tokens.css',
   './css/shell.css',
   './css/overlays.css',
   './css/apps.css',
-  './css/win11.css',
+>>>>>> main
 
   './js/main.js',
   './js/core/dom.js',
@@ -48,6 +50,7 @@ const PRECACHE = [
   './js/shell/switcher.js',
   './js/shell/keyboard.js',
   './js/shell/session.js',
+  './js/shell/compact.js',
 
   './js/apps/registry.js',
   './js/apps/files.js',

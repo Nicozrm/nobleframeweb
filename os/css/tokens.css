@@ -10,15 +10,50 @@
    are bundled or reproduced. See ../LEGAL.md.
    ========================================================================== */
 
+/* ============================================================================
+   INTERFACE TYPEFACE
+   ----------------------------------------------------------------------------
+   Inter, bundled as a Latin subset of the variable font. SIL Open Font
+   License 1.1 — see ../fonts/LICENSE-Inter.txt. It is not any vendor's system
+   font; it is an independent open typeface that happens to be a well-drawn
+   neo-grotesque at UI sizes, which is what this interface needs.
+
+   It sits *after* the Apple-only font keywords in --font-ui, so a reader on a
+   Mac keeps their own device's UI face and never downloads this one. Everyone
+   else gets a typeface drawn for screen UI instead of falling through to a
+   document serif or a bitmap-era sans.
+
+   The variable font carries both a weight axis and an optical-size axis, so
+   `font-optical-sizing: auto` gives small text taller x-height and looser
+   spacing while large text tightens — the same optical compensation a good
+   desktop interface applies, done by the font rather than by hand.
+   ========================================================================== */
+@font-face {
+  font-family: "Omega UI";
+  src: url("../fonts/inter-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  /* Latin, punctuation, currency, arrows, and the keyboard-symbol block the
+     menus need (⌘ ⌥ ⇧ ⌃ ⏎ ⌫). */
+  unicode-range: U+0000-024F, U+0250-02FF, U+0300-036F, U+0370-03FF,
+                 U+2000-206F, U+2070-209F, U+20A0-20BF, U+2100-214F,
+                 U+2190-23FF, U+25A0-26FF, U+FB00-FB4F, U+FE20-FE2F;
+}
+
 :root {
   color-scheme: light dark;
 
   /* ---- type ------------------------------------------------------------ */
-  /* The native UI stack. On every platform this resolves to whatever that
-     platform already ships — we never bundle or redistribute a vendor font. */
-  --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-             "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue",
-             Arial, "Noto Sans", sans-serif;
+  /* Order matters. The two Apple-only keywords resolve *only* on macOS and
+     iOS, where the device's own UI face is already the right answer and
+     nothing is downloaded. Everywhere else they fall through to Inter, which
+     is a far closer fit for a desktop interface than the generic `system-ui`
+     of a Linux box (a document serif or DejaVu) would be. `system-ui` stays in
+     the list after it as the last structural fallback. */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Omega UI",
+             ui-sans-serif, system-ui, "Segoe UI Variable Text", "Segoe UI",
+             Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono",
                Menlo, Consolas, "Liberation Mono", monospace;
   --font-display: var(--font-ui);
@@ -54,7 +89,8 @@
   --r-control: 6px;
   --r-icon: 22.37%;      /* squircle-adjacent corner ratio for app tiles */
 
-  --h-menubar: 26px;
+  --h-menubar: 24px;
+  --sidebar-w: 190px;
   --dock-tile: 54px;
   --dock-gap: 6px;
   --dock-pad: 6px;

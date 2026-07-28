@@ -464,8 +464,10 @@ PAGE TRANSITIONS
   }
 }
 
-/* Stagger animation for cards */
-.stagger-item {
+/* Stagger animation for cards.
+   Gated on the `js` class: without a script to reveal them these elements
+   would stay at opacity 0 forever, silently swallowing page content. */
+.js .stagger-item {
   opacity: 0;
   transform: translateY(30px);
 }
@@ -667,26 +669,18 @@ CURTAIN LOADING ANIMATION
   pointer-events: none;
 }
 
+/* The parting itself lives in the inline critical CSS as a pure animation, so a
+   stalled load event or a JavaScript error can never leave the page black. Only
+   presentation is layered on here. */
+
 .curtain-left, .curtain-right {
-  width: 50%;
-  height: 100%;
-  background: var(--black);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 1.2s cubic-bezier(.76, 0, .24, 1);
 }
 
 .curtain-left {
   border-right: 1px solid rgba(201, 169, 98, .3);
-}
-
-.curtain-overlay.open .curtain-left {
-  transform: translateX(-100%);
-}
-
-.curtain-overlay.open .curtain-right {
-  transform: translateX(100%);
 }
 
 .curtain-logo {
@@ -699,11 +693,11 @@ CURTAIN LOADING ANIMATION
   align-items: center;
   gap: 20px;
   opacity: 1;
-  transition: opacity .5s ease;
+  animation: curtain-logo-fade .5s ease 1.8s forwards;
 }
 
-.curtain-overlay.open .curtain-logo {
-  opacity: 0;
+@keyframes curtain-logo-fade {
+  to { opacity: 0; }
 }
 
 .curtain-logo-icon {
