@@ -7,7 +7,7 @@
 
 import { h, fill, on, fmtBytes } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs, vault, ACCENTS, DEFAULTS } from '../core/store.js';
+import { prefs, vault, ACCENTS, DEFAULTS, isWin } from '../core/store.js';
 import { glyph, avatar, appIcon } from '../core/icons.js';
 import { play, preview as previewSound } from '../core/sound.js';
 import { fs } from '../core/fs.js';
@@ -17,7 +17,8 @@ import { confirmSheet, promptSheet } from '../shell/dialogs.js';
 
 const PANES = [
   { id: 'appearance', name: 'Appearance', icon: 'sparkle' },
-  { id: 'desktop', name: 'Desktop & Dock', icon: 'grid' },
+  { id: 'taskbar', name: 'Taskbar', icon: 'window', when: () => isWin() },
+  { id: 'desktop', name: 'Desktop & Dock', icon: 'grid', when: () => !isWin() },
   { id: 'sound', name: 'Sound', icon: 'volume' },
   { id: 'display', name: 'Display', icon: 'display' },
   { id: 'spaces', name: 'Spaces', icon: 'layers' },
@@ -120,6 +121,16 @@ const RENDER = {
       }, h('span', wp.name))));
 
     return [
+      group('Shell',
+        segRow('Desktop style', 'shell', [['win11', 'Windows'], ['omega', 'Omega']], () => {
+          bus.emit('settings:refresh');
+        }),
+        h('div.se-note', isWin()
+          ? 'A taskbar, Start menu and window chrome in the Windows style — a different skin over the same desktop.'
+          : 'The original Omega shell: a menu bar, a dock, and space gestures.'),
+        toggleRow('Tint chrome from the wallpaper', 'mica',
+          'Windows chrome only. Pulls a little colour from the wallpaper into every window and panel — the Mica material.'),
+      ),
       group('Theme',
         segRow('Appearance', 'theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]),
         row('Accent colour', swatches),
@@ -127,13 +138,41 @@ const RENDER = {
       group('Wallpaper',
         h('div.se-row.se-row-block', walls),
         toggleRow('Animate the wallpaper', 'wallpaperMotion',
-          'A slow drifting aurora. Turning this off also saves a little battery.'),
+          'A slow drifting light. Turning this off also saves a little battery.'),
       ),
-      group('Menu bar',
+      ...(isWin() ? [] : [group('Menu bar',
         toggleRow('24-hour clock', 'clock24'),
         toggleRow('Show seconds', 'clockSeconds'),
         toggleRow('Show the date', 'clockDate'),
         toggleRow('Hide the menu bar automatically', 'menubarAutohide'),
+      )]),
+    ];
+  },
+
+  taskbar() {
+    return [
+      group('Taskbar',
+        segRow('Align icons', 'taskbarAlign', [['center', 'Center'], ['left', 'Left']]),
+        sliderRow('Taskbar size', 'taskbarSize', { min: 40, max: 64, format: (v) => v + ' px' }),
+        toggleRow('Automatically hide the taskbar', 'taskbarAutohide'),
+        toggleRow('Show window titles', 'taskbarLabels',
+          'Running apps become wide buttons with their window title next to the icon.'),
+      ),
+      group('Taskbar items',
+        toggleRow('Search', 'taskbarSearch'),
+        toggleRow('Task view', 'taskbarTaskView'),
+        toggleRow('Widgets', 'taskbarWidgets'),
+      ),
+      group('Snap',
+        toggleRow('Snap layouts', 'snapLayouts',
+          'Hover a maximise button, or drag a window to the top of the screen, to pick a layout.'),
+        toggleRow('Snap assist', 'snapAssist',
+          'After snapping a window, offer to fill the rest of the screen with another one.'),
+      ),
+      group('Clock',
+        toggleRow('24-hour clock', 'clock24'),
+        toggleRow('Show seconds', 'clockSeconds'),
+        toggleRow('Show the date', 'clockDate'),
       ),
     ];
   },
@@ -346,8 +385,11 @@ const RENDER = {
 /* ---------------------------------------------------------------------------
    App
    -------------------------------------------------------------------------*/
+/** Panes can hide themselves depending on which shell is running. */
+const visiblePanes = () => PANES.filter((p) => !p.when || p.when());
+
 export function launch(win) {
-  let pane = PANES.some((p) => p.id === win.arg) ? win.arg : 'appearance';
+  let pane = visiblePanes().some((p) => p.id === win.arg) ? win.arg : 'appearance';
 
   const sidebar = h('aside.sidebar');
   const content = h('div.se-content.scroll');
@@ -365,7 +407,9 @@ export function launch(win) {
 
   function paintSidebar() {
     const q = searchInput.value.trim().toLowerCase();
-    const list = q ? PANES.filter((p) => p.name.toLowerCase().includes(q)) : PANES;
+    const all = visiblePanes();
+    const list = q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all;
+    if (!all.some((p) => p.id === pane)) pane = 'appearance';
     fill(sidebar,
       h('div.sb-title', 'System'),
       ...list.map((p) => h('button.sb-item' + (p.id === pane ? '.on' : ''), {
@@ -379,7 +423,7 @@ export function launch(win) {
 
   function paint() {
     paintSidebar();
-    const def = PANES.find((p) => p.id === pane);
+    const def = visiblePanes().find((p) => p.id === pane);
     win.setTitle(def ? def.name : 'Settings');
     content.scrollTop = 0;
     fill(content,
@@ -387,17 +431,19 @@ export function launch(win) {
       ...(RENDER[pane]?.() || [h('div.dim', 'Nothing here yet.')]),
       h('div.se-footer',
         h('span', appIcon('about', 22)),
-        h('span.dim', 'Omega OS 1.0 — an original desktop environment. Not affiliated with any operating-system vendor.'),
+        h('span.dim', isWin()
+          ? 'A Windows-style shell over the same original desktop environment. Not affiliated with Microsoft.'
+          : 'Omega OS 1.0 — an original desktop environment. Not affiliated with any operating-system vendor.'),
       ),
     );
   }
 
-  win.api.setArg = (arg) => { if (PANES.some((p) => p.id === arg)) { pane = arg; paint(); } };
+  win.api.setArg = (arg) => { if (visiblePanes().some((p) => p.id === arg)) { pane = arg; paint(); } };
 
   const off = bus.on('settings:refresh', paint);
   const offPrefs = prefs.on('*', ({ key }) => {
     // Repaint only for the settings that change other rows on the same pane.
-    if (['theme', 'accent', 'wallpaper', 'spaces', 'passcode'].includes(key) || key === null) paint();
+    if (['theme', 'accent', 'wallpaper', 'spaces', 'passcode', 'shell'].includes(key) || key === null) paint();
   });
 
   paint();
@@ -408,7 +454,7 @@ export function menus(win) {
   return [
     {
       label: 'View',
-      items: PANES.map((p) => ({
+      items: () => visiblePanes().map((p) => ({
         label: p.name,
         action: () => win?.api.setArg?.(p.id),
       })),

@@ -75,11 +75,20 @@ independent operating systems, desktop environments and open-source projects:
 
 - a menu bar spanning the top of the screen, with per-application menus
 - a dock or taskbar of application launchers, with running indicators
-- coloured circular window controls for close / minimise / zoom
+- coloured circular window controls for close / minimise / zoom, or a group of
+  minimise/maximise/close buttons in the corner of a window's title bar
 - virtual desktops ("spaces") and a zoomed-out overview of open windows
-- a keyboard-driven search overlay
-- translucent, blurred panel materials
-- edge-drag window tiling
+- a keyboard-driven search overlay, and a launcher panel of pinned applications
+- translucent, wallpaper-tinted panel materials
+- edge-drag window tiling, and a picker offering a choice of tiled layouts
+
+Omega OS ships **two interchangeable shells** built on the same underlying
+window manager, filesystem and application set — one in the tradition of a
+menu-bar-and-dock desktop, one in the tradition of a taskbar-and-Start-menu
+desktop. Switching between them (Settings → Appearance → Desktop style) swaps
+only the chrome: the icon artwork, colour values, geometry, motion curves and
+all source code are original to this project in both, per section 1 above, and
+no vendor name, logo or asset is used or reproduced in either.
 
 Conventions of this kind are unprotectable as interface ideas; what is
 protected is a particular vendor's *expression* of them — their artwork, their

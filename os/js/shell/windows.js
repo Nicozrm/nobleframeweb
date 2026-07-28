@@ -15,16 +15,21 @@
 
 import { h, clamp, uid, drag, on, afterAnim } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs } from '../core/store.js';
-import { glyph, appIcon } from '../core/icons.js';
+import { prefs, isWin } from '../core/store.js';
+import { glyph, appIcon, captionGlyph } from '../core/icons.js';
 import { play } from '../core/sound.js';
-import { isCompact } from './compact.js';
+>>>> main
 
 const MENUBAR = 26;
 const MIN_W = 260;
 const MIN_H = 150;
 const CASCADE = 26;
 const COMPACT_DOCK = 74;  // dock strip height reserved on phones
+
+/* The Windows-style shell snaps flush to the work area and to its neighbours;
+   the Omega shell leaves a margin so tiled windows still read as objects. */
+const gap = () => (isWin() ? 0 : 8);
+const topInset = () => (isWin() ? 0 : MENUBAR);
 
 let root = null;                 // #windows
 const layers = [];               // one element per space
@@ -41,13 +46,7 @@ let ghost = null;
 export function workArea() {
   const w = window.innerWidth;
   const hgt = window.innerHeight;
-  const bar = menubarHeight();
-
-  // Compact mode always parks the dock along the bottom, so the work area is
-  // simply what is left between the two bars.
-  if (isCompact()) {
-    const reserve = prefs.get('dockAutohide') ? 4 : COMPACT_DOCK;
-    return { x: 0, y: bar, w, h: hgt - bar - reserve };
+ main
   }
 
   const edge = prefs.get('dockEdge');
@@ -91,7 +90,7 @@ function defaultRect(def, offset = 0) {
 function clampRect(r) {
   const a = workArea();
   const w = clamp(r.w, MIN_W, window.innerWidth);
-  const hh = clamp(r.h, MIN_H, window.innerHeight - MENUBAR);
+  const hh = clamp(r.h, MIN_H, window.innerHeight - topInset());
   return {
     w, h: hh,
     x: clamp(r.x, -w + 120, window.innerWidth - 120),
@@ -177,7 +176,7 @@ export function moveToSpace(win, index) {
 function zoneAt(px, py) {
   const a = workArea();
   const edgeX = 26;
-  const edgeY = 22;
+  const edgeY = isWin() ? 8 : 22;
   const cornerX = Math.min(220, a.w * 0.22);
   const cornerY = Math.min(160, a.h * 0.24);
 
@@ -200,23 +199,58 @@ function zoneAt(px, py) {
   return null;
 }
 
-function zoneRect(zone) {
+/**
+ * Where a snap zone lands. Halves and quarters exist in both shells; the
+ * thirds and the wide-plus-narrow pairs come from the Windows layout picker,
+ * which is the only place that can ask for them.
+ */
+export function zoneRect(zone) {
   const a = workArea();
-  const g = 8;
+  const g = gap();
   const halfW = (a.w - g * 3) / 2;
   const halfH = (a.h - g * 3) / 2;
+  const thirdW = (a.w - g * 4) / 3;
+  const wideW = thirdW * 2 + g;
   const full = { x: a.x + g, y: a.y + g, w: a.w - g * 2, h: a.h - g * 2 };
+  const col = (i, width) => ({ ...full, x: a.x + g + i * (thirdW + g), w: width ?? thirdW });
+
   switch (zone) {
     case 'max': return full;
     case 'left': return { ...full, w: halfW };
     case 'right': return { ...full, x: a.x + g * 2 + halfW, w: halfW };
+    case 'top': return { ...full, h: halfH };
+    case 'bottom': return { ...full, y: a.y + g * 2 + halfH, h: halfH };
     case 'tl': return { x: a.x + g, y: a.y + g, w: halfW, h: halfH };
     case 'tr': return { x: a.x + g * 2 + halfW, y: a.y + g, w: halfW, h: halfH };
     case 'bl': return { x: a.x + g, y: a.y + g * 2 + halfH, w: halfW, h: halfH };
     case 'br': return { x: a.x + g * 2 + halfW, y: a.y + g * 2 + halfH, w: halfW, h: halfH };
+
+    /* three columns */
+    case 'l3': return col(0);
+    case 'c3': return col(1);
+    case 'r3': return col(2);
+    /* two thirds beside one third, in both directions */
+    case 'l23': return col(0, wideW);
+    case 'r23': return { ...full, x: a.x + g + thirdW + g, w: wideW };
+    /* a wide left column with the right column split in two */
+    case 'lwide': return { ...full, w: wideW };
+    case 'rtop': return { x: a.x + g + wideW + g, y: a.y + g, w: thirdW, h: halfH };
+    case 'rbot': return { x: a.x + g + wideW + g, y: a.y + g * 2 + halfH, w: thirdW, h: halfH };
     default: return null;
   }
 }
+
+/** The zone that fills the rest of the screen after `zone` was taken. */
+const COMPLEMENT = {
+  left: ['right', 'tr', 'br'], right: ['left', 'tl', 'bl'],
+  top: ['bottom'], bottom: ['top'],
+  tl: ['right', 'bl', 'tr'], tr: ['left', 'br', 'tl'],
+  bl: ['right', 'tl', 'br'], br: ['left', 'tr', 'bl'],
+  l3: ['r23', 'c3', 'r3'], c3: ['l3', 'r3'], r3: ['l23', 'l3', 'c3'],
+  l23: ['r3'], r23: ['l3'],
+  lwide: ['rtop', 'rbot'], rtop: ['rbot'], rbot: ['rtop'],
+};
+export const complementZones = (zone) => COMPLEMENT[zone] || [];
 
 function showGhost(zone) {
   if (!ghost) return;
@@ -243,6 +277,25 @@ function applyRect(win, { animate = false } = {}) {
   el.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
   el.style.width = rect.w + 'px';
   el.style.height = rect.h + 'px';
+  syncChrome(win);
+}
+
+/**
+ * Keep the chrome in step with the window's state: the maximise button becomes
+ * a restore button, and the frame drops its rounding when it is flush with the
+ * screen. `data-state` is what the stylesheet reads.
+ */
+export function syncChrome(win) {
+  if (!win?.el) return;
+  win.el.dataset.state = win.state;
+  const filled = win.state === 'max' || win.state === 'fullscreen';
+  const btn = win.maxBtn;
+  if (!btn) return;
+  const label = filled ? 'Restore' : 'Maximize';
+  btn.textContent = '';
+  btn.appendChild(captionGlyph(filled ? 'restore' : 'max', 10));
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
 }
 
 /**
@@ -306,6 +359,25 @@ export function open(def, opts = {}) {
     tl('zoom', def.fullscreenable === false ? 'plus' : 'expand', 'Zoom', () => zoom(win)),
   );
 
+  /* --- caption buttons (Windows-style shell) ----------------------------
+     Right-aligned, full-height, no rounding: a caption button reaches into
+     the very corner of the window so the pointer can be thrown there. The
+     maximise button also owns the snap-layout picker, which snap.js attaches
+     to the element we hand it below. */
+  const cap = (cls, kind, label, fn) =>
+    h('button.cap.' + cls, {
+      'aria-label': label, title: label, tabindex: -1,
+      onpointerdown: (e) => e.stopPropagation(),
+      onclick: (e) => { e.stopPropagation(); fn(); },
+    }, captionGlyph(kind, 10));
+
+  const maxBtn = cap('max', 'max', 'Maximize', () => zoom(win));
+  const caption = h('div.caption',
+    cap('min', 'min', 'Minimize', () => minimize(win)),
+    maxBtn,
+    cap('close', 'close', 'Close', () => close(win)),
+  );
+
   // A window with a toolbar has no room for a centred title — it would sit
   // underneath the controls. Those windows get an inline title beside the
   // traffic lights instead, and the toolbar flows after it.
@@ -318,6 +390,7 @@ export function open(def, opts = {}) {
   const bar = h('div.win-bar' + (def.toolbar ? '.tall' : ''),
     traffic, titleEl, toolbar,
     h('div.win-bar-actions'),
+    caption,
   );
 
   const body = h('div.win-body' + (def.plainBody ? '.plain' : ''));
@@ -333,6 +406,8 @@ export function open(def, opts = {}) {
   win.toolbarEl = toolbar;
   win.actionsEl = bar.querySelector('.win-bar-actions');
   win.titleEl = titleEl.querySelector('.wt-text');
+  win.captionEl = caption;
+  win.maxBtn = maxBtn;
 
   /** Apps call this to rename their window (document title, current folder…). */
   win.setTitle = (t) => {
@@ -354,6 +429,10 @@ export function open(def, opts = {}) {
   bar.addEventListener('dblclick', (e) => {
     if (isCompact() || e.target.closest('.tl, button, input, .toolbar')) return;
     zoom(win);
+  });
+  bar.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('button, input, .toolbar')) return;
+    systemMenu(win, e);
   });
   el.querySelectorAll('.rz').forEach((handle) => {
     handle.addEventListener('pointerdown', (e) => {
@@ -508,26 +587,30 @@ export function toggleMinimize(win) {
   return win.state === 'min' ? restore(win) : minimize(win);
 }
 
-/** Zoom = fit content to the work area, and back again. */
-export function zoom(win) {
-  if (win.state === 'fullscreen') return exitFullscreen(win);
-  // In compact mode the window is already the work area, so the zoom button
-  // does the only thing left that changes anything: go properly full screen.
-  if (isCompact()) return enterFullscreen(win);
-  const a = workArea();
-  const g = 8;
+>>>> main
 
-  if (win.state === 'max') {
-    win.state = 'normal';
-    win.rect = clampRect(win.prevRect || win.rect);
-  } else {
-    win.prevRect = { ...win.rect };
-    win.state = 'max';
-    win.rect = { x: a.x + g, y: a.y + g, w: a.w - g * 2, h: a.h - g * 2 };
-  }
+/** Back to the floating geometry the window had before it was filled. */
+export function restoreDown(win) {
+  if (!win) return;
+  win.state = 'normal';
+  win.snapZone = null;
+  win.rect = clampRect(win.prevRect || win.rect);
   applyRect(win, { animate: true });
   play('maximize');
   bus.emit('win:update', { win });
+}
+
+/** Give a snapped window its floating size back without moving it home. */
+export function unsnap(win) {
+  if (!win || (win.state !== 'tiled' && win.state !== 'max')) return;
+  restoreDown(win);
+}
+
+/** Zoom = the title-bar double click and the maximise button: a toggle. */
+export function zoom(win) {
+  if (win.state === 'fullscreen') return exitFullscreen(win);
+  if (win.state === 'max' || win.state === 'tiled') return restoreDown(win);
+  return maximize(win);
 }
 
 export function enterFullscreen(win) {
@@ -560,15 +643,58 @@ export async function exitFullscreen(win) {
 export const toggleFullscreen = (win) =>
   win.state === 'fullscreen' ? exitFullscreen(win) : enterFullscreen(win);
 
-export function tile(win, zone) {
+export function tile(win, zone, { assist = true } = {}) {
   const r = zoneRect(zone);
   if (!r) return;
-  if (win.state !== 'max') win.prevRect = { ...win.rect };
+  if (win.state !== 'max' && win.state !== 'tiled') win.prevRect = { ...win.rect };
   win.state = zone === 'max' ? 'max' : 'tiled';
+  win.snapZone = zone;
   win.rect = r;
   applyRect(win, { animate: true });
   play('snap');
   bus.emit('win:update', { win });
+  // Snap Assist offers to fill the space that is now free. It is deliberately
+  // fired as an event: the window manager should not know that the feature
+  // exists, only that a window took a zone.
+  if (assist && zone !== 'max') bus.emit('win:snap', { win, zone });
+}
+
+/**
+ * Win+arrow. The order matters: from a half you go to a quarter, from a quarter
+ * back to the half, and only from a floating window does Up maximise and Down
+ * minimise. That progression is the whole reason the shortcut feels usable.
+ */
+const MIRROR = { tl: 'tr', tr: 'tl', bl: 'br', br: 'bl' };
+
+export function snapDirection(win, dir) {
+  if (!win) return;
+  const z = win.state === 'max' ? 'max' : (win.state === 'tiled' ? win.snapZone : null);
+
+  if (dir === 'up') {
+    if (z === 'left') return tile(win, 'tl');
+    if (z === 'right') return tile(win, 'tr');
+    if (z === 'bl') return tile(win, 'left');
+    if (z === 'br') return tile(win, 'right');
+    if (z === 'max') return;
+    return maximize(win);
+  }
+  if (dir === 'down') {
+    if (z === 'max') return restoreDown(win);
+    if (z === 'left') return tile(win, 'bl');
+    if (z === 'right') return tile(win, 'br');
+    if (z === 'tl') return tile(win, 'left');
+    if (z === 'tr') return tile(win, 'right');
+    return minimize(win);
+  }
+
+  const side = dir === 'left' ? 'left' : 'right';
+  if (MIRROR[z]) {
+    const onLeft = z === 'tl' || z === 'bl';
+    return (dir === 'right') === onLeft ? tile(win, MIRROR[z]) : unsnap(win);
+  }
+  if (z === side) return;                       // already there
+  if (z === 'left' || z === 'right') return unsnap(win);
+  return tile(win, side);
 }
 
 /* ---------------------------------------------------------------------------
@@ -594,6 +720,8 @@ function beginDrag(win, e) {
         const prev = win.prevRect || { w: 720, h: 480 };
         win.rect = { ...win.rect, w: prev.w, h: prev.h };
         win.state = 'normal';
+        win.snapZone = null;
+        syncChrome(win);
         win.el.style.width = prev.w + 'px';
         win.el.style.height = prev.h + 'px';
         start.w = prev.w;
@@ -607,26 +735,41 @@ function beginDrag(win, e) {
       if (restored) { win.rect.x = start.x + dx; win.rect.y = start.y + dy; }
       win.el.style.transform = `translate3d(${win.rect.x}px, ${win.rect.y}px, 0)`;
 
-      const next = zoneAt(ev.clientX, ev.clientY);
+      // The layout picker at the top edge gets first refusal on the drop: if
+      // the pointer is inside it, its cell wins over the plain edge zones.
+      const picked = pickedZone();
+      const next = picked || zoneAt(ev.clientX, ev.clientY);
       if (next !== zone) {
         zone = next;
         showGhost(zone);
       }
+      bus.emit('win:drag', { win, x: ev.clientX, y: ev.clientY, zone });
     },
     onEnd: (moved) => {
       win.el.classList.remove('dragging');
       hideGhost();
-      if (zone) {
-        tile(win, zone);
+      const drop = pickedZone() || zone;
+      if (drop) {
+        tile(win, drop);
       } else if (moved) {
+        win.snapZone = null;
         win.rect = clampRect(win.rect);
         applyRect(win, { animate: true });
       }
       zone = null;
+      bus.emit('win:dragend', { win });
       bus.emit('win:update', { win });
     },
   });
 }
+
+/* snap.js publishes the cell the pointer is hovering in its drag-time layout
+   picker. Reading it through a hook keeps the two modules independent. */
+let zonePicker = () => null;
+export const setZonePicker = (fn) => { zonePicker = fn || (() => null); };
+const pickedZone = () => {
+  try { return zonePicker(); } catch { return null; }
+};
 
 function beginResize(win, e, dir) {
   focus(win);
@@ -659,6 +802,7 @@ function beginResize(win, e, dir) {
 
       win.rect = r;
       win.state = 'normal';
+      win.snapZone = null;
       win.el.style.transform = `translate3d(${r.x}px, ${r.y}px, 0)`;
       win.el.style.width = r.w + 'px';
       win.el.style.height = r.h + 'px';
@@ -671,6 +815,75 @@ function beginResize(win, e, dir) {
       bus.emit('win:update', { win });
     },
   });
+}
+
+/* ---------------------------------------------------------------------------
+   The window menu — right-click the title bar, or Alt+Space
+   -------------------------------------------------------------------------*/
+export function systemMenu(win, e) {
+  if (!win) return;
+  const filled = win.state === 'max' || win.state === 'fullscreen';
+  const snapped = filled || win.state === 'tiled';
+  const items = [
+    { label: 'Restore', icon: 'collapse', disabled: !snapped, action: () => zoom(win) },
+    { label: 'Move', icon: 'arrowR', disabled: filled, action: () => keyboardAdjust(win, 'move') },
+    { label: 'Size', icon: 'expand', disabled: filled, action: () => keyboardAdjust(win, 'size') },
+    { label: 'Minimize', icon: 'minimize', action: () => minimize(win) },
+    { label: 'Maximize', icon: 'window', disabled: filled, action: () => maximize(win) },
+    '-',
+    { label: 'Snap left', key: 'Win+←', action: () => tile(win, 'left') },
+    { label: 'Snap right', key: 'Win+→', action: () => tile(win, 'right') },
+    { label: 'Full screen', key: 'F11', action: () => toggleFullscreen(win) },
+    '-',
+    { label: 'Close', key: 'Alt+F4', icon: 'x', danger: true, action: () => close(win) },
+  ];
+  if (e) return contextMenu(e, items);
+  const r = win.el.getBoundingClientRect();
+  return openMenu(items, { x: r.left + 8, y: r.top + 34 });
+}
+
+/**
+ * Keyboard move and size, as the window menu has always offered them: the
+ * arrows nudge, Shift nudges by one pixel, Enter keeps the result and Escape
+ * puts the window back where it started.
+ */
+export function keyboardAdjust(win, mode = 'move') {
+  if (!win || win.el.dataset.adjust) return;
+  const start = { ...win.rect };
+  win.el.dataset.adjust = mode;
+  focus(win);
+
+  const off = on(window, 'keydown', (ev) => {
+    const step = ev.shiftKey ? 1 : 12;
+    const r = { ...win.rect };
+    switch (ev.key) {
+      case 'ArrowLeft': mode === 'move' ? (r.x -= step) : (r.w -= step); break;
+      case 'ArrowRight': mode === 'move' ? (r.x += step) : (r.w += step); break;
+      case 'ArrowUp': mode === 'move' ? (r.y -= step) : (r.h -= step); break;
+      case 'ArrowDown': mode === 'move' ? (r.y += step) : (r.h += step); break;
+      case 'Enter': ev.preventDefault(); return finish(true);
+      case 'Escape': ev.preventDefault(); return finish(false);
+      default: return;
+    }
+    ev.preventDefault();
+    win.state = 'normal';
+    win.snapZone = null;
+    win.rect = clampRect(r);
+    applyRect(win);
+    win.api.onResize?.(win.rect);
+  }, true);
+
+  function finish(keep) {
+    off();
+    delete win.el.dataset.adjust;
+    if (!keep) {
+      win.rect = start;
+      applyRect(win, { animate: true });
+      win.api.onResize?.(win.rect);
+    }
+    play(keep ? 'snap' : 'click');
+    bus.emit('win:update', { win });
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -733,6 +946,11 @@ export function initWindows() {
   prefs.on('dockEdge', () => reflow());
   prefs.on('dockSize', () => reflow());
   prefs.on('dockAutohide', () => reflow());
+  // Switching shells changes what the work area is, so everything has to be
+  // re-derived: a window flush with the taskbar must not stay flush with a dock.
+  prefs.on('shell', () => { wins.forEach(syncChrome); reflow(); });
+  prefs.on('taskbarSize', () => reflow());
+  prefs.on('taskbarAutohide', () => reflow());
 
   // Crossing the breakpoint re-lays every window: entering compact mode they
   // all fill the screen, leaving it they get a real rectangle back.
@@ -767,10 +985,9 @@ export function initWindows() {
       } else if (win.state === 'fullscreen') {
         win.rect = { x: 0, y: 0, w: now.w, h: now.h };
       } else if (win.state === 'max' || win.state === 'tiled') {
-        // Re-derive tiled geometry rather than scaling it, so gaps stay crisp.
-        const a = workArea();
-        win.rect = { x: a.x + 8, y: a.y + 8, w: a.w - 16, h: a.h - 16 };
-        win.state = 'max';
+        // Re-derive snapped geometry rather than scaling it: a window that was
+        // filling the left half must still fill the left half afterwards.
+        win.rect = zoneRect(win.snapZone || 'max') || zoneRect('max');
       } else {
         win.rect = clampRect({
           x: Math.round(win.rect.x * sx),
@@ -785,23 +1002,25 @@ export function initWindows() {
   });
 }
 
-/** Re-clamp everything after the work area changes (dock moved/resized). */
-function reflow() {
+/** Re-clamp everything after the work area changes (dock or taskbar moved). */
+export function reflow() {
   wins.forEach((win) => {
     if (win.state === 'max' || win.state === 'tiled') {
-      const a = workArea();
-      win.rect = { x: a.x + 8, y: a.y + 8, w: a.w - 16, h: a.h - 16 };
+      win.rect = zoneRect(win.snapZone || 'max') || zoneRect('max');
     } else {
       win.rect = clampRect(win.rect);
     }
     applyRect(win, { animate: true });
+    win.api.onResize?.(win.rect);
   });
 }
 
 export const wm = {
   open, close, closeApp, focus, minimize, restore, toggleMinimize, zoom,
+  maximize, restoreDown, unsnap, snapDirection, systemMenu, keyboardAdjust,
   enterFullscreen, exitFullscreen, toggleFullscreen, tile, tileAll, cascade,
   minimizeAll, hideApp, gotoSpace, addSpace, removeSpace, moveToSpace,
   currentSpace, spaceCount, focusedWindow, allWindows, windowsOf,
-  visibleWindows, workArea, initWindows, layersOf: () => layers,
+  visibleWindows, workArea, zoneRect, complementZones, reflow, syncChrome,
+  setZonePicker, initWindows, layersOf: () => layers,
 };

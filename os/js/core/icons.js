@@ -188,6 +188,62 @@ export function glyph(name, size = 16, opts = {}) {
 export const hasGlyph = (name) => Object.prototype.hasOwnProperty.call(G, name);
 
 /* ---------------------------------------------------------------------------
+   CAPTION MARKS
+   The window buttons of the Windows-style shell are hairlines, and a hairline
+   only looks right if it lands on a device pixel. These are drawn on their own
+   10×10 grid with a 1-unit stroke so that at the size they are actually used
+   the geometry is exact — scaling a 24-grid glyph down to 10px would give a
+   0.42px stroke and a soft, obviously-web look.
+   -------------------------------------------------------------------------*/
+const CAP = {
+  min: '<path d="M0 5.5h10"/>',
+  max: '<rect x="0.5" y="0.5" width="9" height="9"/>',
+  restore: '<path d="M2.5 2.5V0.5h7v7h-2"/><rect x="0.5" y="2.5" width="7" height="7"/>',
+  close: '<path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5"/>',
+};
+
+export function captionGlyph(kind, size = 10) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 10 10');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1');
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.style.display = 'block';
+  svg.innerHTML = CAP[kind] || CAP.min;
+  return svg;
+}
+
+/**
+ * A miniature of a snap layout: the cells of `zones` drawn inside a frame.
+ * Used by the layout picker that drops out of the maximise button, where each
+ * option has to be legible at 40×30.
+ */
+export function layoutGlyph(cells, { w = 44, h = 32, active = -1 } = {}) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.display = 'block';
+  svg.innerHTML = cells.map((c, i) => {
+    const x = 1 + c[0] * (w - 2);
+    const y = 1 + c[1] * (h - 2);
+    const cw = c[2] * (w - 2) - 1.5;
+    const ch = c[3] * (h - 2) - 1.5;
+    const on = i === active;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}"
+             height="${ch.toFixed(1)}" rx="2"
+             fill="${on ? 'currentColor' : 'currentColor'}"
+             opacity="${on ? 0.95 : 0.42}"/>`;
+  }).join('');
+  return svg;
+}
+
+/* ---------------------------------------------------------------------------
    APP TILES
    Each spec is: two gradient stops, a glyph, and optional per-icon tweaks.
    The palette is deliberately its own thing — deep, slightly desaturated
