@@ -737,3 +737,142 @@
 
 #shell[data-compact] .page { padding: 28px 20px 48px; }
 #shell[data-compact] .page-table td:first-child { width: 104px; }
+
+
+/* ---------------------------------------------------------------------------
+   FILE EXPLORER — tabs and command bar (Windows 11 22H2 onward)
+   -------------------------------------------------------------------------*/
+.ex-tabs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px 8px 0;
+  background: var(--layer-card-alt);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ex-tabs::-webkit-scrollbar { display: none; }
+
+.ex-tab {
+  flex: 0 0 auto;
+  max-width: 200px;
+  min-width: 116px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 11px;
+  border-radius: var(--r-surface) var(--r-surface) 0 0;
+  font-size: var(--t-caption);
+  color: var(--text-2);
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.ex-tab:hover { background: var(--fill); }
+.ex-tab.on {
+  background: var(--layer-card);
+  color: var(--text);
+  box-shadow: 0 -1px 0 var(--stroke-strong) inset,
+              1px 0 0 var(--stroke) inset,
+             -1px 0 0 var(--stroke) inset;
+}
+.ex-tab svg { color: var(--accent); flex: none; }
+.ex-tab-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ex-tab-x {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--d-fast) linear, background-color var(--d-fast) linear;
+}
+.ex-tab:hover .ex-tab-x,
+.ex-tab.on .ex-tab-x { opacity: 1; }
+.ex-tab-x:hover { background: var(--fill-strong); color: var(--text); }
+
+.ex-tab-new {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.ex-tab-new:hover { background: var(--fill); }
+
+/* ── Command bar ─────────────────────────────────────────────────────────
+   Icons, not labels — the change that made the Windows 11 ribbon a bar. */
+.ex-cmd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--layer-card-alt);
+}
+
+.cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  color: var(--text);
+  font-size: var(--t-caption);
+  cursor: default;
+  white-space: nowrap;
+  transition: background-color var(--d-fast) linear;
+}
+.cmd-btn:hover:not([disabled]) { background: var(--fill); }
+.cmd-btn[disabled] { color: var(--text-disabled); }
+.cmd-btn.icon-only { padding: 0; width: 32px; justify-content: center; }
+
+/* ── Search field in the address row ─────────────────────────────────── */
+.ex-search {
+  flex: 0 0 190px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--stroke-control);
+  background: var(--fill-control);
+  color: var(--text-3);
+}
+.ex-search:focus-within { border-bottom: 2px solid var(--accent); }
+.ex-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-caption);
+}
+.ex-search input::-webkit-search-cancel-button { display: none; }
+
+.crumbs svg { flex: none; color: var(--accent); margin-right: 2px; }
+
+@media (max-width: 900px) {
+  .ex-search { flex-basis: 120px; }
+  .cmd-btn > span { display: none; }
+  .cmd-btn { padding: 0; width: 32px; justify-content: center; }
+}
+
+#shell[data-compact] .ex-search { display: none; }
+#shell[data-compact] .cmd-btn > span { display: none; }
+#shell[data-compact] .cmd-btn { padding: 0; width: 34px; justify-content: center; }
+#shell[data-compact] .ex-tab { min-width: 100px; }

@@ -157,6 +157,9 @@ const DEFAULTS = {
   animations: true,
   firstRun: true,
   wallpaperFit: 'fill',
+  sounds: true,
+  showDesktopIcons: true,
+  iconSize: 'medium',
 };
 
 function readStore() {
@@ -436,6 +439,21 @@ const PATHS = {
   palette: 'M12 21a9 9 0 1 1 0-18c4.7 0 8.5 3.3 8.5 7.3 0 2-1.7 3.7-3.8 3.7h-2a2 2 0 0 0-1.4 3.4c.4.4.6.9.6 1.4 0 1.2-1 2.2-1.9 2.2zM7.5 11.5h.01M10 7.6h.01M14.5 7.6h.01',
   shield: 'M12 3.2 5 6v5.5c0 4.2 2.9 7.6 7 9.3 4.1-1.7 7-5.1 7-9.3V6z',
   apps: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',
+
+  /* Command-bar and context-menu verbs. The Windows 11 context menu leads with
+     a row of these instead of labels, so they have to read at 16px. */
+  cut: 'M7.5 4.5 15 15M16.5 4.5 9 15M7 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  paste: 'M9 4.5h6v2H9zM7 5.5H5.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1H17M8.5 12h7M8.5 16h4',
+  rename: 'M4 19h3l10-10a1.9 1.9 0 0 0 0-2.7l-.8-.8a1.9 1.9 0 0 0-2.7 0L4 15.5zM13.5 6.5l3.5 3.5M14 20h6',
+  share: 'M8.5 13.5 15 9.8M8.5 10.5 15 14.2M17.5 8.8a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM6.5 14.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM17.5 20a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z',
+  sort: 'M4 6.5h11M4 12h8M4 17.5h5M17 8.5V19M14 16l3 3 3-3',
+  more: 'M6 12h.01M12 12h.01M18 12h.01',
+  undo: 'M4 9h9.5a4.5 4.5 0 1 1 0 9H8M4 9l4-4M4 9l4 4',
+  desktopAdd: 'M3.5 5.5h11a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM19 8v8M15.5 12h7',
+  eye: 'M12 5.5c4.5 0 8 4 9 6.5-1 2.5-4.5 6.5-9 6.5S4 14.5 3 12c1-2.5 4.5-6.5 9-6.5zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  news: 'M4 5.5h13a1 1 0 0 1 1 1v11a2 2 0 0 0 2 2H5a1 1 0 0 1-1-1zM7 9h7M7 12.5h7M7 16h4',
+  tips: 'M12 3.5a5.5 5.5 0 0 1 3.3 9.9c-.5.4-.8 1-.8 1.6v.5h-5v-.5c0-.6-.3-1.2-.8-1.6A5.5 5.5 0 0 1 12 3.5zM10 18.5h4M10.8 21h2.4',
+  stocks: 'M4 19.5h16M5.5 16V9M10 16V5.5M14.5 16v-5M19 16V7',
 };
 
 /**

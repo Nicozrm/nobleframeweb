@@ -106,15 +106,37 @@ svg.icon { display: block; flex: none; }
 .boot-mark { animation: boot-in 700ms var(--e-decel) both; }
 @keyframes boot-in { from { opacity: 0; transform: scale(0.9); } }
 
-.boot-spinner {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.22);
-  border-top-color: #fff;
-  animation: boot-spin 900ms linear infinite;
+.boot-dots {
+  position: relative;
+  width: 44px;
+  height: 44px;
 }
-@keyframes boot-spin { to { transform: rotate(360deg); } }
+.boot-dots span {
+  position: absolute;
+  inset: 0;
+  animation: boot-orbit 1.9s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite;
+}
+.boot-dots span::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-left: -2.25px;
+  border-radius: 50%;
+  background: #fff;
+}
+/* Each dot is the same orbit at a later phase, which is what gives the ring
+   its characteristic bunch-and-stretch instead of even spacing. */
+.boot-dots span:nth-child(1) { animation-delay: 0ms; }
+.boot-dots span:nth-child(2) { animation-delay: 130ms; }
+.boot-dots span:nth-child(3) { animation-delay: 260ms; }
+.boot-dots span:nth-child(4) { animation-delay: 390ms; }
+.boot-dots span:nth-child(5) { animation-delay: 520ms; }
+.boot-dots span:nth-child(6) { animation-delay: 650ms; }
+
+@keyframes boot-orbit { to { transform: rotate(360deg); } }
 
 /* ---------------------------------------------------------------------------
    NOSCRIPT
@@ -201,7 +223,16 @@ svg.icon { display: block; flex: none; }
 /* ---------------------------------------------------------------------------
    WINDOWS
    -------------------------------------------------------------------------*/
-#windows { position: absolute; inset: 0 0 var(--taskbar-h) 0; z-index: var(--z-window); }
+/* The layer spans the whole work area so windows can be positioned anywhere in
+   it, which means it would otherwise sit on top of the desktop and swallow
+   every click meant for an icon or the desktop's own context menu. Only the
+   windows themselves are hit-testable. */
+#windows {
+  position: absolute;
+  inset: 0 0 var(--taskbar-h) 0;
+  z-index: var(--z-window);
+  pointer-events: none;
+}
 #windows > * { pointer-events: auto; }
 
 .window {
@@ -1040,6 +1071,31 @@ svg.icon { display: block; flex: none; }
   box-shadow: var(--shadow-flyout);
   animation: flyout-in var(--d-fast) var(--e-decel);
 }
+/* The verb row: Windows 11 leads its menu with icons, not labels. */
+.ctx-row {
+  display: flex;
+  gap: 2px;
+  padding: 2px 3px 5px;
+  margin-bottom: 3px;
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
+}
+.ctx-verb {
+  flex: 1;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  color: var(--text);
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.ctx-verb:hover:not([disabled]) { background: var(--fill); }
+.ctx-verb[disabled] { color: var(--text-disabled); }
+.ctx-verb.danger:hover:not([disabled]) { background: rgb(196 43 28 / 0.12); color: #c42b1c; }
+
+.ctx-sub { animation-duration: var(--d-fast); }
+.ctx-more { color: var(--text-2); }
+
 .ctx-item {
   display: flex;
   align-items: center;
@@ -1187,3 +1243,520 @@ svg.icon { display: block; flex: none; }
   .tb-clock { font-size: 11px; }
   .tb-tray svg:nth-child(3) { display: none; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   TASKBAR HOVER PREVIEW
+   -------------------------------------------------------------------------*/
+.tb-preview {
+  position: fixed;
+  z-index: var(--z-flyout);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r-overlay);
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-flyout);
+  animation: flyout-in var(--d-fast) var(--e-decel);
+}
+.tbp-card {
+  width: 176px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-control);
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.tbp-card:hover { background: var(--fill); }
+.tbp-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 6px 6px 8px;
+  font-size: 11px;
+}
+.tbp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.tbp-x {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: var(--text-3);
+  flex: none;
+}
+.tbp-x:hover { background: #c42b1c; color: #fff; }
+.tbp-body { display: block; height: 84px; opacity: .5; }
+
+/* ---------------------------------------------------------------------------
+   START — page dots and the all-apps list
+   -------------------------------------------------------------------------*/
+.start-grid-wrap { flex: 1; min-height: 0; display: flex; gap: 6px; }
+.start-grid-wrap .start-grid { flex: 1; min-width: 0; }
+
+/* Six across, three down — the real geometry. */
+.start-grid:not(.as-list) { grid-template-columns: repeat(6, 1fr); align-content: start; }
+
+.start-dots {
+  flex: none;
+  width: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-top: 6px;
+}
+.start-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  opacity: .5;
+  cursor: default;
+  transition: opacity var(--d-fast) linear, background-color var(--d-fast) linear;
+}
+.start-dot:hover { opacity: .8; }
+.start-dot.on { background: var(--text); opacity: 1; }
+
+/* All apps: an A–Z list rather than a grid. */
+.start-grid.as-list { display: flex; flex-direction: column; gap: 1px; }
+.start-letter {
+  padding: 12px 12px 5px;
+  font-size: var(--t-caption);
+  font-weight: var(--w-semibold);
+  color: var(--accent);
+}
+.start-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 7px 12px;
+  border-radius: var(--r-surface);
+  font-size: var(--t-body);
+  text-align: left;
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.start-row:hover { background: var(--fill); }
+
+/* ---------------------------------------------------------------------------
+   WIDGETS BOARD
+   -------------------------------------------------------------------------*/
+#widgets {
+  left: 8px;
+  width: min(392px, calc(100vw - 16px));
+  max-height: calc(100vh - var(--taskbar-h) - 24px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+}
+#taskbar[data-align="left"] ~ #widgets { left: 8px; }
+
+.widgets-head { flex: none; }
+.widgets-head h2 { margin: 0; font-size: var(--t-body-lg); font-weight: var(--w-semibold); }
+.widgets-note { font-size: 11px; color: var(--text-3); }
+
+#widgets-board {
+  flex: 1;
+  min-height: 60px;
+  display: grid;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.widget {
+  border-radius: var(--r-overlay);
+  border: 1px solid var(--stroke-control);
+  background: var(--fill-control);
+  overflow: hidden;
+}
+.widget.tappable { cursor: default; transition: background-color var(--d-fast) linear; }
+.widget.tappable:hover { background: var(--fill-control-hover); }
+
+.widget-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px 0;
+  font-size: var(--t-caption);
+  font-weight: var(--w-semibold);
+  color: var(--text-2);
+}
+.widget-head > span:nth-child(2) { flex: 1; }
+.widget-body { padding: 9px 13px 13px; }
+
+.w-clock { display: flex; flex-direction: column; gap: 2px; }
+.w-clock b { font-size: var(--t-title); font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.w-clock span { font-size: var(--t-caption); color: var(--text-2); }
+
+.w-files { display: flex; gap: 26px; }
+.w-stat { display: flex; flex-direction: column; gap: 1px; }
+.w-stat b { font-size: var(--t-subtitle); font-weight: var(--w-semibold); line-height: 1.1; }
+.w-stat span { font-size: 11px; color: var(--text-3); }
+
+.w-list { display: flex; flex-direction: column; gap: 7px; }
+.w-row { display: flex; align-items: center; gap: 9px; font-size: var(--t-caption); }
+.w-row svg { color: var(--accent); flex: none; }
+.w-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.w-when { color: var(--text-3); font-size: 11px; flex: none; }
+.w-empty { margin: 0; font-size: var(--t-caption); color: var(--text-3); }
+
+.w-tips { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 6px; }
+.w-tips li { font-size: var(--t-caption); color: var(--text-2); line-height: 1.45; }
+
+/* ---------------------------------------------------------------------------
+   QUICK SETTINGS — split tiles, sub-panel, footer
+   -------------------------------------------------------------------------*/
+.qs-split {
+  display: flex;
+  border-radius: var(--r-surface);
+  border: 1px solid var(--stroke-control);
+  background: var(--fill-control);
+  overflow: hidden;
+}
+.qs-split.on { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.qs-split .qs-tile {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.qs-split .qs-tile.on { background: none; color: inherit; }
+
+.qs-chevron {
+  flex: none;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  cursor: default;
+  box-shadow: inset 1px 0 0 var(--stroke-strong);
+  transition: background-color var(--d-fast) linear;
+}
+.qs-chevron:hover { background: var(--fill); }
+.qs-split.on .qs-chevron:hover { background: rgb(255 255 255 / 0.16); }
+
+.qs-sub {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--stroke);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: flyout-in var(--d-fast) var(--e-decel);
+}
+.qs-sub-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: var(--t-caption); }
+.qs-sub-head .icon-btn { width: 28px; height: 28px; }
+
+.qs-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: var(--r-control);
+  color: var(--text);
+}
+.qs-sub-row.on { background: rgb(var(--accent-rgb) / 0.14); }
+.qs-sub-row.muted { color: var(--text-3); }
+.qs-sub-row svg { flex: none; }
+.qsr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qsr-text b { font-size: var(--t-caption); font-weight: var(--w-regular); }
+.qsr-text small { font-size: 11px; color: var(--text-3); }
+
+.qs-status { display: flex; align-items: center; gap: 7px; }
+.qs-value {
+  flex: none;
+  width: 38px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Night light: a warm veil over everything, reversible and cheap. */
+#shell.night::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  background: rgb(255 168 66 / 0.16);
+  mix-blend-mode: multiply;
+}
+
+/* ---------------------------------------------------------------------------
+   ALT+TAB
+   -------------------------------------------------------------------------*/
+#alt-tab {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: var(--z-overlay);
+  transform: translate(-50%, -50%);
+  max-width: min(1100px, 92vw);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-flyout);
+  animation: flyout-in var(--d-fast) var(--e-decel);
+}
+.at-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.at-card {
+  width: 172px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px;
+  border-radius: var(--r-surface);
+  border: 2px solid transparent;
+  cursor: default;
+}
+.at-card.on { border-color: var(--accent); background: var(--fill); }
+.at-thumb {
+  display: block;
+  height: 96px;
+  border-radius: var(--r-control);
+  opacity: .6;
+}
+.at-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+}
+.at-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------
+   TASK VIEW — desktops strip
+   -------------------------------------------------------------------------*/
+#tv-desktops {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--taskbar-h) + 14px);
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.tv-desk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  cursor: default;
+}
+.tv-desk-thumb {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 76px;
+  border-radius: var(--r-control);
+  border: 2px solid transparent;
+  background: var(--fill-strong);
+  color: #fff;
+  transition: border-color var(--d-fast) linear;
+}
+.tv-desk.on .tv-desk-thumb { border-color: var(--accent); }
+.tv-desk-new .tv-desk-thumb {
+  border: 1px dashed rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.08);
+}
+.tv-desk:hover .tv-desk-thumb { border-color: rgb(255 255 255 / 0.7); }
+
+/* Leave room for the strip so cards never sit under it. */
+#taskview { padding-bottom: calc(var(--taskbar-h) + 108px); }
+
+/* ---------------------------------------------------------------------------
+   LOCK / SIGN-IN
+   -------------------------------------------------------------------------*/
+#lock { display: grid; place-items: center; }
+
+.lock-clock-stage,
+.lock-card {
+  text-align: center;
+  color: #fff;
+  transition: opacity var(--d-base) var(--e-standard),
+              transform var(--d-base) var(--e-standard),
+              visibility var(--d-base);
+}
+
+.lock-clock-stage { grid-area: 1 / 1; }
+.lock-card { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; }
+
+#lock[data-stage="clock"] .lock-card {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+}
+#lock[data-stage="signin"] .lock-clock-stage {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-26px) scale(.94);
+}
+
+.lock-nudge { margin-top: 44px; font-size: var(--t-caption); opacity: .65; }
+
+.lock-avatar {
+  width: 108px;
+  height: 108px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  font-size: 42px;
+  font-weight: 300;
+}
+.lock-name { margin: 18px 0 22px; font-size: var(--t-subtitle); font-weight: 400; }
+
+.lock-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lock-pin {
+  width: 210px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 3px 3px 0 0;
+  background: rgb(255 255 255 / 0.9);
+  color: #1a1a1a;
+  font: inherit;
+  font-size: var(--t-body);
+  outline: none;
+}
+.lock-pin::placeholder { color: #5d5d5d; }
+.lock-pin:focus { border-bottom: 2px solid var(--accent); }
+
+.lock-go {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  color: #fff;
+  cursor: default;
+  transition: background-color var(--d-fast) linear;
+}
+.lock-go:hover { background: rgb(255 255 255 / 0.18); }
+
+.lock-hint { margin: 14px 0 0; min-height: 1.2em; font-size: var(--t-caption); opacity: .8; }
+.lock-options {
+  margin-top: 24px;
+  padding: 6px 12px;
+  border-radius: var(--r-control);
+  font-size: var(--t-caption);
+  color: #fff;
+  opacity: .8;
+  cursor: default;
+}
+.lock-options:hover { background: rgb(255 255 255 / 0.14); opacity: 1; }
+
+/* ---------------------------------------------------------------------------
+   SHEETS — the system's own prompt and confirm
+   -------------------------------------------------------------------------*/
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-session);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--layer-smoke);
+  animation: fade-in var(--d-fast) linear;
+}
+.sheet-scrim.out { animation: fade-out var(--d-fast) linear forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.sheet {
+  width: min(420px, 100%);
+  border-radius: var(--r-overlay);
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-window-key);
+  overflow: hidden;
+  animation: sheet-in var(--d-base) var(--e-decel);
+}
+@keyframes sheet-in { from { opacity: 0; transform: scale(0.96); } }
+
+.sheet-title {
+  margin: 0;
+  padding: 20px 22px 14px;
+  font-size: var(--t-body-lg);
+  font-weight: var(--w-semibold);
+}
+.sheet-body { padding: 0 22px 20px; }
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 18px 22px;
+  border-top: 1px solid var(--stroke);
+  background: var(--fill-subtle);
+}
+.sheet-actions .btn { min-width: 96px; }
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+.field > span { font-size: var(--t-caption); color: var(--text-2); }
+.text-field {
+  width: 100%;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--stroke-control);
+  border-bottom-color: var(--text-3);
+  background: var(--fill-control);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.text-field:focus { border-bottom: 2px solid var(--accent); }
+
+.prop-list { display: flex; flex-direction: column; }
+.prop-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 9px 0;
+  font-size: var(--t-caption);
+  color: var(--text-2);
+}
+.prop-row + .prop-row { border-top: 1px solid var(--stroke); }
+.prop-row b { color: var(--text); font-weight: var(--w-medium); text-align: right; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------------
+   DESKTOP ICON SIZES
+   -------------------------------------------------------------------------*/
+#desktop[data-icons="small"] .desk-icon { width: 74px; }
+#desktop[data-icons="small"] .di-art svg { width: 30px; height: 30px; }
+#desktop[data-icons="large"] .desk-icon { width: 116px; }
+#desktop[data-icons="large"] .di-art svg { width: 60px; height: 60px; }
+
+/* ---------------------------------------------------------------------------
+   COMPACT additions for the new surfaces
+   -------------------------------------------------------------------------*/
+#shell[data-compact] .tb-preview { display: none; }
+#shell[data-compact] #alt-tab { max-width: 94vw; padding: 12px; }
+#shell[data-compact] .at-card { width: 138px; }
+#shell[data-compact] .at-thumb { height: 74px; }
+#shell[data-compact] .start-grid:not(.as-list) { grid-template-columns: repeat(4, 1fr); }
+#shell[data-compact] #tv-desktops { display: none; }
+#shell[data-compact] #taskview { padding-bottom: calc(var(--taskbar-h) + 24px); }
+#shell[data-compact] .ctx-verb { height: 42px; }
+#shell[data-compact] .lock-avatar { width: 84px; height: 84px; font-size: 32px; }

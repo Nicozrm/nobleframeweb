@@ -50,7 +50,11 @@
       <rect x="25" y="26" width="20" height="19" rx="2.5" fill="currentColor" opacity=".9"/>
     </svg>
   </div>
-  <div class="boot-spinner" aria-hidden="true"></div>
+  <!-- Six dots chasing around a ring: the spinner everyone recognises from a
+       Windows boot. Each dot carries the same keyframes at a different delay. -->
+  <div class="boot-dots" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
 </div>
 
 <div id="shell">
@@ -86,7 +90,10 @@
         <div class="start-head" id="start-pinned-head">
           <h2 id="start-pinned-title">Pinned</h2>
         </div>
-        <div id="start-pinned" class="start-grid scroll"></div>
+        <div class="start-grid-wrap">
+          <div id="start-pinned" class="start-grid scroll"></div>
+          <div id="start-dots" class="start-dots" role="tablist" aria-label="Pinned pages"></div>
+        </div>
       </div>
 
       <div class="start-section">
@@ -120,12 +127,34 @@
     <div id="search-results" class="scroll"></div>
   </section>
 
+  <!-- Widgets board -->
+  <section id="widgets" class="flyout acrylic" role="dialog" aria-label="Widgets" inert>
+    <div class="widgets-head">
+      <h2>Widgets</h2>
+      <span class="widgets-note">Everything here is measured on this device</span>
+    </div>
+    <div id="widgets-board" class="scroll"></div>
+  </section>
+
   <!-- Quick settings -->
   <section id="quick" class="flyout acrylic" role="dialog" aria-label="Quick settings" inert>
     <div id="quick-grid" class="qs-grid"></div>
+    <div id="quick-sub" class="qs-sub" hidden></div>
     <div id="quick-sliders" class="qs-sliders"></div>
     <div class="qs-foot">
-      <span class="qs-status">Local device · no network</span>
+      <span class="qs-status">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+          <rect x="2.5" y="8.5" width="15" height="7" rx="1.6" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="4" y="10" width="9" height="4" rx=".8" fill="currentColor"/>
+          <path d="M20 11v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Plugged in
+      </span>
+      <button id="quick-edit" type="button" class="icon-btn" aria-label="Edit quick settings">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+          <path d="M4 19h2.5l9.4-9.4a1.8 1.8 0 0 0 0-2.5l-1-1a1.8 1.8 0 0 0-2.5 0L3 16.5V19zM13 6.5l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button id="quick-settings-link" type="button" class="icon-btn" aria-label="All settings">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.5"/>
@@ -148,14 +177,31 @@
   <!-- Task View -->
   <section id="taskview" class="overlay" role="dialog" aria-label="Task View" inert>
     <div id="tv-grid" class="scroll"></div>
+    <div id="tv-desktops" aria-label="Desktops"></div>
   </section>
 
   <!-- Lock screen -->
-  <section id="lock" class="overlay" role="dialog" aria-label="Locked" tabindex="0" inert>
-    <div class="lock-inner">
+  <section id="lock" class="overlay" role="dialog" aria-label="Locked" tabindex="0" data-stage="clock" inert>
+    <div class="lock-clock-stage">
       <div id="lock-clock" class="lock-clock"></div>
       <div id="lock-date" class="lock-date"></div>
-      <p class="lock-hint">Select anywhere to sign in</p>
+      <p class="lock-nudge">Select anywhere to sign in</p>
+    </div>
+
+    <div class="lock-card">
+      <span class="lock-avatar" aria-hidden="true">N</span>
+      <p class="lock-name">Nimbus user</p>
+      <div class="lock-entry">
+        <input id="lock-pin" class="lock-pin" type="password" inputmode="numeric"
+               placeholder="PIN" aria-label="PIN" autocomplete="off">
+        <button id="lock-submit" type="button" class="lock-go" aria-label="Sign in">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M5 12h13M12 5.5 18.5 12 12 18.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <p id="lock-hint" class="lock-hint" role="status"></p>
+      <button id="lock-options" type="button" class="lock-options">Sign-in options</button>
     </div>
   </section>
 

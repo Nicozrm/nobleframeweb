@@ -14,6 +14,7 @@
    ========================================================================== */
 
 import { h, on, clamp, uid, drag, raf, icon, bus, prefs } from './core.js';
+import { play } from './sound.js';
 
 const MIN_W = 320;
 const MIN_H = 200;
@@ -106,10 +107,18 @@ function apply(win, animate = false) {
 
 const LAYOUTS = [
   { id: 'halves', zones: [[0, 0, .5, 1], [.5, 0, .5, 1]] },
-  { id: 'thirds', zones: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
   { id: 'wide-left', zones: [[0, 0, 2 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
+  { id: 'thirds', zones: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
   { id: 'quarters', zones: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] },
+  // The last two are offered only on a wide display, the way Windows does it —
+  // a 1366px panel has no business being split into a 25% column.
+  { id: 'left-stack', wide: true, zones: [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]] },
+  { id: 'centre-wide', wide: true, zones: [[0, 0, .25, 1], [.25, 0, .5, 1], [.75, 0, .25, 1]] },
 ];
+
+/** Layouts worth offering at the current width. */
+const layoutsForScreen = () =>
+  LAYOUTS.filter((l) => !l.wide || window.innerWidth >= 1600);
 
 const GAP = 4;
 
@@ -262,6 +271,7 @@ export function open(app, opts = {}) {
     ));
   }
 
+  play('open');
   bus.emit('wm:open', { win });
   bus.emit('wm:change');
   return win;
@@ -274,6 +284,7 @@ export function close(win) {
 
   try { win.cleanup?.(); } catch (err) { console.error('[app cleanup]', err); }
 
+  play('close');
   win.el.classList.add('closing');
   const done = () => win.el.remove();
   if (prefs.get('animations')) setTimeout(done, 150);
@@ -300,6 +311,7 @@ export function focus(win) {
 
 export function minimise(win) {
   if (win.state === 'min') return;
+  play('minimise');
   win.beforeMin = win.state;
   win.state = 'min';
   win.el.classList.add('minimised');
@@ -313,6 +325,7 @@ export function minimise(win) {
 }
 
 export function restore(win) {
+  play('restore');
   win.state = win.beforeMin || 'normal';
   win.el.classList.remove('minimised');
   apply(win, true);
@@ -343,6 +356,7 @@ export function snapTo(win, zone) {
   if (win.state === 'normal') win.restoreRect = { ...win.rect };
   win.state = 'snapped';
   win.rect = zoneRect(zone);
+  play('snap');
   win.el.classList.remove('maximised');
   win.maxBtn.replaceChildren(icon('restore', 12, { weight: 1.3 }));
   apply(win, true);
@@ -463,7 +477,7 @@ function openSnapMenu(win, button) {
   closeSnapMenu();
 
   snapMenu = h('div.snap-menu.acrylic', { role: 'menu', 'aria-label': 'Snap layouts' },
-    ...LAYOUTS.map((layout) =>
+    ...layoutsForScreen().map((layout) =>
       h('div.snap-layout', { dataset: { layout: layout.id } },
         ...layout.zones.map((zone) =>
           h('button.snap-zone', {

@@ -11,6 +11,10 @@ import {
   formatSize, formatDate, applyChrome, clamp,
 } from './core.js';
 import { wm } from './windows.js';
+import {
+  contextMenu, clipboard, setClipboard, pasteInto, renameItem, shareItem,
+  showProperties,
+} from './ui.js';
 
 /* ---------------------------------------------------------------------------
    Shared controls
@@ -65,36 +69,47 @@ const explorer = {
   name: 'File Explorer',
   icon: 'folder',
   colour: 'linear-gradient(160deg,#ffd166,#e8a33d)',
-  size: [940, 620],
+  size: [980, 640],
 
   launch(win, arg) {
-    let path = typeof arg === 'string' ? arg : 'Documents';
-    let view = 'icons';
-    let selected = null;
+    /* Tabs, as of Windows 11 22H2. Each tab owns its own location and history,
+       which is the whole point of them — the chrome above is shared, the state
+       below is not. */
+    const makeTab = (path = 'Documents') => ({
+      path,
+      history: [path],
+      at: 0,
+      selected: null,
+    });
 
+    const tabs = [makeTab(typeof arg === 'string' ? arg : 'Documents')];
+    let active = 0;
+    let view = 'icons';
+
+    const tab = () => tabs[active];
+
+    const tabstrip = h('div.ex-tabs', { role: 'tablist' });
     const crumbs = h('div.crumbs');
     const grid = h('div.ex-items.scroll', { tabindex: 0 });
     const status = h('div.ex-status');
-    const side = h('nav.ex-side.scroll', { 'aria-label': 'Quick access' });
-
-    const history = [path];
-    let at = 0;
+    const side = h('nav.ex-side.scroll', { 'aria-label': 'Navigation' });
 
     const go = (next, record = true) => {
       if (fs.resolve(next)?.kind !== 'dir') return;
-      path = next;
+      const t = tab();
+      t.path = next;
       if (record) {
-        history.splice(at + 1);
-        history.push(next);
-        at = history.length - 1;
+        t.history.splice(t.at + 1);
+        t.history.push(next);
+        t.at = t.history.length - 1;
       }
-      selected = null;
+      t.selected = null;
       render();
     };
 
-    const back = () => { if (at > 0) { at--; go(history[at], false); } };
-    const forward = () => { if (at < history.length - 1) { at++; go(history[at], false); } };
-    const up = () => go(fs.dirname(path) || '');
+    const back = () => { const t = tab(); if (t.at > 0) { t.at--; go(t.history[t.at], false); } };
+    const forward = () => { const t = tab(); if (t.at < t.history.length - 1) { t.at++; go(t.history[t.at], false); } };
+    const up = () => go(fs.dirname(tab().path) || '');
 
     const backBtn = iconButton('Back', 'chevronLeft', back);
     const fwdBtn = iconButton('Forward', 'chevronRight', forward);
@@ -105,24 +120,86 @@ const explorer = {
       bus.emit('open:file', { path: item.path });
     };
 
+    /* ── tabs ─────────────────────────────────────────────────────────── */
+    const addTab = (path = 'Documents') => {
+      tabs.push(makeTab(path));
+      active = tabs.length - 1;
+      render();
+    };
+
+    const closeTab = (i) => {
+      // The last tab closes the window, the way Explorer does.
+      if (tabs.length === 1) return wm.close(win);
+      tabs.splice(i, 1);
+      if (active >= tabs.length) active = tabs.length - 1;
+      else if (active > i) active -= 1;
+      render();
+    };
+
+    function renderTabs() {
+      fill(tabstrip,
+        ...tabs.map((t, i) =>
+          h('div.ex-tab' + (i === active ? '.on' : ''), {
+            role: 'tab',
+            'aria-selected': String(i === active),
+            tabindex: 0,
+            onpointerdown: () => { active = i; render(); },
+            onkeydown: (e) => { if (e.key === 'Enter') { active = i; render(); } },
+            onauxclick: (e) => { if (e.button === 1) closeTab(i); },   // middle-click
+            oncontextmenu: (e) => contextMenu(e, [
+              { label: 'Duplicate tab', glyph: 'copy', action: () => addTab(t.path) },
+              { label: 'Close tab', glyph: 'close', action: () => closeTab(i) },
+              {
+                label: 'Close other tabs',
+                glyph: 'close',
+                disabled: tabs.length < 2,
+                action: () => { tabs.splice(0, tabs.length, t); active = 0; render(); },
+              },
+            ], { more: false }),
+          },
+            icon('folder', 14, { weight: 1.5 }),
+            h('span.ex-tab-name', fs.basename(t.path) || 'This PC'),
+            h('span.ex-tab-x', {
+              role: 'button',
+              'aria-label': 'Close tab',
+              onpointerdown: (e) => { e.stopPropagation(); closeTab(i); },
+            }, icon('close', 10, { weight: 1.8 })),
+          )),
+        h('button.ex-tab-new', {
+          type: 'button', 'aria-label': 'New tab', title: 'New tab',
+          onclick: () => addTab(tab().path),
+        }, icon('plus', 14, { weight: 1.8 })),
+      );
+    }
+
+    /* ── sidebar ──────────────────────────────────────────────────────── */
     function renderSide() {
+      const here = tab().path;
       fill(side,
+        h('button.side-item' + (here === '' ? '.on' : ''), {
+          type: 'button', onclick: () => go(''),
+        }, icon('desktopAdd', 16), h('span', 'Home')),
         h('div.side-title', 'Quick access'),
         ...QUICK.map((q) =>
-          h('button.side-item' + (path === q.path ? '.on' : ''), {
+          h('button.side-item' + (here === q.path ? '.on' : ''), {
             type: 'button',
             onclick: () => go(q.path),
+            oncontextmenu: (e) => contextMenu(e, [
+              { label: 'Open', glyph: 'folder', action: () => go(q.path) },
+              { label: 'Open in new tab', glyph: 'plus', action: () => addTab(q.path) },
+            ], { more: false }),
           }, icon(q.glyph, 16), h('span', q.name))),
         h('div.side-title', 'This PC'),
-        h('button.side-item' + (path === '' ? '.on' : ''), {
+        h('button.side-item', {
           type: 'button', onclick: () => go(''),
         }, icon('monitor', 16), h('span', 'Local Disk (C:)')),
       );
     }
 
     function renderCrumbs() {
-      const parts = fs.parts(path);
+      const parts = fs.parts(tab().path);
       fill(crumbs,
+        icon('folder', 14, { weight: 1.5 }),
         h('button.crumb', { type: 'button', onclick: () => go('') }, 'This PC'),
         ...parts.flatMap((p, i) => [
           icon('chevronRight', 12, { weight: 2 }),
@@ -134,17 +211,51 @@ const explorer = {
       );
     }
 
+    /* ── item context menu ────────────────────────────────────────────── */
+    const itemMenu = (e, item) => {
+      tab().selected = item.name;
+      render();
+      contextMenu(e, [
+        {
+          row: [
+            { label: 'Cut', glyph: 'cut', action: () => setClipboard(item, true) },
+            { label: 'Copy', glyph: 'copy', action: () => setClipboard(item, false) },
+            { label: 'Rename', glyph: 'rename', action: () => renameItem(item, render) },
+            { label: 'Share', glyph: 'share', action: () => shareItem(item) },
+            { label: 'Delete', glyph: 'trash', danger: true, action: () => { fs.remove(item.path); tab().selected = null; } },
+          ],
+        },
+        { label: 'Open', glyph: 'plus', action: () => openItem(item) },
+        item.kind === 'dir'
+          ? { label: 'Open in new tab', glyph: 'plus', action: () => addTab(item.path) }
+          : {
+              label: 'Open with',
+              glyph: 'apps',
+              submenu: ['notepad', 'browser', 'photos'].map((id) => ({
+                label: registry[id].name,
+                glyph: registry[id].icon,
+                action: () => bus.emit('open:app', { id, arg: item.path, fresh: true }),
+              })),
+            },
+        '-',
+        { label: 'Properties', glyph: 'info', action: () => showProperties(item) },
+      ]);
+    };
+
+    /* ── body ─────────────────────────────────────────────────────────── */
     function render() {
+      const t = tab();
+      renderTabs();
       renderSide();
       renderCrumbs();
 
-      backBtn.disabled = at === 0;
-      fwdBtn.disabled = at >= history.length - 1;
-      upBtn.disabled = !path;
+      backBtn.disabled = t.at === 0;
+      fwdBtn.disabled = t.at >= t.history.length - 1;
+      upBtn.disabled = !t.path;
 
-      win.setTitle(fs.basename(path) || 'This PC');
+      win.setTitle((fs.basename(t.path) || 'This PC') + ' — File Explorer');
 
-      const items = fs.list(path);
+      const items = fs.list(t.path);
       grid.className = 'ex-items scroll as-' + view;
 
       if (!items.length) {
@@ -152,11 +263,12 @@ const explorer = {
       } else if (view === 'list') {
         fill(grid,
           h('div.list-head', h('span', 'Name'), h('span', 'Date modified'), h('span', 'Size')),
-          ...items.map((item) => h('div.list-row' + (selected === item.name ? '.on' : ''), {
+          ...items.map((item) => h('div.list-row' + (t.selected === item.name ? '.on' : ''), {
             tabindex: 0,
-            onclick: () => { selected = item.name; render(); },
+            onclick: () => { t.selected = item.name; render(); },
             ondblclick: () => openItem(item),
             onkeydown: (e) => { if (e.key === 'Enter') openItem(item); },
+            oncontextmenu: (e) => itemMenu(e, item),
           },
             h('span.lr-name', fileIcon(item.name, item.kind, 18), h('span', item.name)),
             h('span', formatDate(item.modified)),
@@ -164,11 +276,12 @@ const explorer = {
           )),
         );
       } else {
-        fill(grid, ...items.map((item) => h('button.ex-tile' + (selected === item.name ? '.on' : ''), {
+        fill(grid, ...items.map((item) => h('button.ex-tile' + (t.selected === item.name ? '.on' : ''), {
           type: 'button',
-          onclick: () => { selected = item.name; render(); },
+          onclick: () => { t.selected = item.name; render(); },
           ondblclick: () => openItem(item),
           onkeydown: (e) => { if (e.key === 'Enter') openItem(item); },
+          oncontextmenu: (e) => itemMenu(e, item),
         },
           h('span.ex-art', fileIcon(item.name, item.kind, 40)),
           h('span.ex-name', item.name),
@@ -179,65 +292,173 @@ const explorer = {
       fill(status,
         h('span', `${items.length} item${items.length === 1 ? '' : 's'}`),
         folders ? h('span', `${folders} folder${folders === 1 ? '' : 's'}`) : null,
+        t.selected ? h('span', '1 item selected') : null,
         h('span.grow'),
-        h('span', '/' + path),
+        h('span', '/' + t.path),
       );
+
+      cmdPaste.disabled = !clipboard.item;
+      cmdCut.disabled = cmdCopy.disabled = cmdRename.disabled = cmdDelete.disabled = !t.selected;
     }
 
+    /* ── command bar ──────────────────────────────────────────────────── */
+    const selectedItem = () => {
+      const t = tab();
+      return t.selected ? fs.list(t.path).find((i) => i.name === t.selected) : null;
+    };
+
     const newFolder = () => {
-      const name = fs.uniqueName(path, 'New folder');
-      fs.mkdir(fs.join([...fs.parts(path), name]));
-      selected = name;
+      const name = fs.uniqueName(tab().path, 'New folder');
+      fs.mkdir(fs.join([...fs.parts(tab().path), name]));
+      tab().selected = name;
       render();
     };
 
     const newFile = () => {
-      const name = fs.uniqueName(path, 'New Text Document.txt');
-      fs.write(fs.join([...fs.parts(path), name]), '');
-      selected = name;
+      const name = fs.uniqueName(tab().path, 'New Text Document.txt');
+      fs.write(fs.join([...fs.parts(tab().path), name]), '');
+      tab().selected = name;
       render();
     };
 
     const removeSelected = () => {
-      if (!selected) return;
-      fs.remove(fs.join([...fs.parts(path), selected]));
-      selected = null;
+      const item = selectedItem();
+      if (!item) return;
+      fs.remove(item.path);
+      tab().selected = null;
       render();
     };
 
-    const viewBtn = iconButton('Switch view', 'grid', () => {
-      view = view === 'icons' ? 'list' : 'icons';
-      viewBtn.replaceChildren(icon(view === 'icons' ? 'list' : 'grid', 16));
-      render();
-    });
+    /* Icon-only, the way the Windows 11 command bar is. */
+    const cmdNew = h('button.cmd-btn', {
+      type: 'button', title: 'New', 'aria-label': 'New',
+      onclick: (e) => contextMenu(e, [
+        { label: 'Folder', glyph: 'folder', action: newFolder },
+        { label: 'Text Document', glyph: 'notepad', action: newFile },
+      ], { more: false }),
+    }, icon('plus', 16), h('span', 'New'), icon('chevronDown', 11, { weight: 2 }));
+
+    const cmdCut = iconCmd('Cut', 'cut', () => { const i = selectedItem(); if (i) setClipboard(i, true); });
+    const cmdCopy = iconCmd('Copy', 'copy', () => { const i = selectedItem(); if (i) setClipboard(i, false); });
+    const cmdPaste = iconCmd('Paste', 'paste', () => { if (pasteInto(tab().path)) render(); });
+    const cmdRename = iconCmd('Rename', 'rename', () => { const i = selectedItem(); if (i) renameItem(i, render); });
+    const cmdDelete = iconCmd('Delete', 'trash', removeSelected);
+
+    const cmdSort = h('button.cmd-btn', {
+      type: 'button', title: 'Sort', 'aria-label': 'Sort',
+      onclick: (e) => contextMenu(e, [
+        { label: 'Name', glyph: 'list', action: () => render() },
+        { label: 'Date modified', glyph: 'clock', action: () => render() },
+      ], { more: false }),
+    }, icon('sort', 16), h('span', 'Sort'));
+
+    const cmdView = h('button.cmd-btn', {
+      type: 'button', title: 'View', 'aria-label': 'View',
+      onclick: (e) => contextMenu(e, [
+        { label: 'Icons', glyph: 'grid', action: () => { view = 'icons'; render(); } },
+        { label: 'Details', glyph: 'list', action: () => { view = 'list'; render(); } },
+      ], { more: false }),
+    }, icon('grid', 16), h('span', 'View'));
 
     fill(win.bodyEl,
+      tabstrip,
       h('div.ex-bar',
-        h('div.ex-nav', backBtn, fwdBtn, upBtn),
+        h('div.ex-nav', backBtn, fwdBtn, upBtn, iconButton('Refresh', 'refresh', render)),
         crumbs,
-        h('span.grow'),
-        viewBtn,
+        h('label.ex-search',
+          icon('search', 14),
+          h('input', {
+            type: 'search', placeholder: 'Search', 'aria-label': 'Search this device',
+            oninput: (e) => {
+              const q = e.target.value.trim();
+              if (!q) return render();
+              const hits = fs.search(q);
+              grid.className = 'ex-items scroll as-list';
+              fill(grid,
+                h('div.list-head', h('span', 'Name'), h('span', 'Location'), h('span', 'Size')),
+                ...hits.map((item) => h('div.list-row', {
+                  tabindex: 0,
+                  ondblclick: () => openItem(item),
+                  onkeydown: (ev) => { if (ev.key === 'Enter') openItem(item); },
+                },
+                  h('span.lr-name', fileIcon(item.name, item.kind, 18), h('span', item.name)),
+                  h('span', '/' + (fs.dirname(item.path) || 'This PC')),
+                  h('span', item.kind === 'dir' ? '' : formatSize(item.size)),
+                )),
+              );
+              fill(status, h('span', `${hits.length} result${hits.length === 1 ? '' : 's'} for “${q}”`));
+            },
+          }),
+        ),
       ),
-      h('div.ex-actions',
-        toolbarButton('New folder', 'plus', newFolder),
-        toolbarButton('New file', 'file', newFile),
+      h('div.ex-cmd',
+        cmdNew,
         h('span.tb-sep'),
-        toolbarButton('Delete', 'trash', removeSelected),
+        cmdCut, cmdCopy, cmdPaste, cmdRename, cmdDelete,
+        h('span.tb-sep'),
+        cmdSort, cmdView,
       ),
       h('div.ex-main', side, h('div.ex-content', grid, status)),
     );
 
-    grid.addEventListener('keydown', (e) => {
+    /* Empty-space menu: New, paste, and the view controls. */
+    on(grid, 'contextmenu', (e) => {
+      if (e.target.closest('.ex-tile, .list-row')) return;
+      contextMenu(e, [
+        {
+          row: [
+            { label: 'Paste', glyph: 'paste', disabled: !clipboard.item, action: () => { if (pasteInto(tab().path)) render(); } },
+            { label: 'Refresh', glyph: 'refresh', action: render },
+          ],
+        },
+        {
+          label: 'View',
+          glyph: 'eye',
+          submenu: [
+            { label: 'Icons', glyph: 'grid', action: () => { view = 'icons'; render(); } },
+            { label: 'Details', glyph: 'list', action: () => { view = 'list'; render(); } },
+          ],
+        },
+        {
+          label: 'New',
+          glyph: 'plus',
+          submenu: [
+            { label: 'Folder', glyph: 'folder', action: newFolder },
+            { label: 'Text Document', glyph: 'notepad', action: newFile },
+          ],
+        },
+        '-',
+        { label: 'Open in Terminal', glyph: 'terminal', action: () => bus.emit('open:app', { id: 'terminal' }) },
+      ]);
+    });
+
+    on(grid, 'keydown', (e) => {
       if (e.key === 'Backspace') { e.preventDefault(); up(); }
       if (e.key === 'Delete') { e.preventDefault(); removeSelected(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); addTab(tab().path); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w') { e.preventDefault(); closeTab(active); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); if (pasteInto(tab().path)) render(); }
     });
 
     win.api.setArg = (next) => go(String(next));
     render();
 
-    return bus.on('fs:change', render);
+    // The command bar reflects both the file system and the clipboard, so it
+    // has to redraw when either moves — copying in one window must light up
+    // Paste in every other one.
+    const offFs = bus.on('fs:change', render);
+    const offClip = bus.on('clipboard:change', render);
+    return () => { offFs(); offClip(); };
   },
 };
+
+/** A command-bar button: icon only, with the label as its tooltip. */
+function iconCmd(label, glyph, fn) {
+  return h('button.cmd-btn.icon-only', {
+    type: 'button', title: label, 'aria-label': label, onclick: fn,
+  }, icon(glyph, 16));
+}
+
 
 /* ---------------------------------------------------------------------------
    Notepad

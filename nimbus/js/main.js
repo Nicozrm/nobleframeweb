@@ -12,8 +12,10 @@ import { registry } from './apps.js';
 import {
   initWallpaper, initDesktop, initTaskbar, initStart, initSearch,
   initQuickSettings, initNotifications, initTaskView, initLock, initDismiss,
-  showFlyout, closeFlyout, currentFlyout, closeContextMenu, notify,
+  initWidgets, showFlyout, closeFlyout, currentFlyout, closeContextMenu, notify,
+  altTabStep, altTabCommit, altTabOpen,
 } from './shell.js';
+import { initSound, play } from './sound.js';
 
 /* ---------------------------------------------------------------------------
    Intents
@@ -75,6 +77,7 @@ function initKeyboard() {
     const meta = e.metaKey;
 
     if (e.key === 'Escape') {
+      if (altTabOpen()) { altTabCommit(); e.preventDefault(); }
       if (currentFlyout()) { closeFlyout(); e.preventDefault(); }
       closeContextMenu();
       closeSnapMenu();
@@ -88,6 +91,7 @@ function initKeyboard() {
         e: () => openApp({ id: 'explorer' }),
         a: () => showFlyout('quick'),
         n: () => showFlyout('notifications'),
+        w: () => showFlyout('widgets'),
         s: () => showFlyout('search'),
         l: () => bus.emit('session:lock'),
         tab: () => showFlyout('taskview'),
@@ -108,7 +112,7 @@ function initKeyboard() {
 
     if (e.altKey && e.key === 'Tab') {
       e.preventDefault();
-      cycleWindows(e.shiftKey ? -1 : 1);
+      altTabStep(e.shiftKey ? -1 : 1);
       return;
     }
 
@@ -130,6 +134,9 @@ function initKeyboard() {
   });
 
   on(window, 'keyup', (e) => {
+    // Releasing Alt commits whatever Alt+Tab landed on.
+    if (e.key === 'Alt' && altTabOpen()) { altTabCommit(); return; }
+
     if ((e.key === 'Meta' || e.key === 'OS') && metaAlone) {
       metaAlone = false;
       showFlyout('start');
@@ -140,15 +147,6 @@ function initKeyboard() {
   function snapActive(zone) {
     const w = wm.focusedWindow();
     if (w) snapTo(w, zone);
-  }
-
-  function cycleWindows(dir) {
-    const list = wm.all();
-    if (list.length < 2) return;
-    const i = list.indexOf(wm.focusedWindow());
-    const next = list[(i + dir + list.length) % list.length];
-    if (next.state === 'min') wm.restore(next);
-    else wm.focus(next);
   }
 }
 
@@ -222,6 +220,7 @@ bus.on('install:request', async () => {
 function boot() {
   applyChrome();
 
+  initSound();
   initWindows();
   initCompact();
   initWallpaper();
@@ -230,6 +229,7 @@ function boot() {
   initStart();
   initSearch();
   initQuickSettings();
+  initWidgets();
   initNotifications();
   initTaskView();
   initLock();

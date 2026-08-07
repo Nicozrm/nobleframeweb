@@ -8,7 +8,7 @@
    Bump CACHE when shipping a change — the old cache is deleted on activate.
    ========================================================================== */
 
-const CACHE = 'nimbus-v1';
+const CACHE = 'nimbus-v2';
 
 const PRECACHE = [
   './',
@@ -24,6 +24,8 @@ const PRECACHE = [
   './js/windows.js',
   './js/shell.js',
   './js/apps.js',
+  './js/sound.js',
+  './js/ui.js',
 
   './icons/icon.svg',
   './icons/icon-192.png',
