@@ -19,7 +19,7 @@
 import { h, fill, on, raf } from '../core/dom.js';
 import { bus } from '../core/bus.js';
 import { prefs, vault, isWin } from '../core/store.js';
-import { appIcon, glyph } from '../core/icons.js';
+import { appIcon, glyph, startMark } from '../core/icons.js';
 import { play } from '../core/sound.js';
 import { contextMenu } from './menus.js';
 import { wm } from './windows.js';
@@ -275,16 +275,24 @@ function build() {
     shellButton({
       cls: 'tb-start',
       label: 'Start',
-      art: glyph('grid', 21, { weight: 0 }),
+      art: startMark(20),
       onClick: () => bus.emit('open:start'),
       onContext: (e) => contextMenu(e, startContextItems()),
     }),
-    prefs.get('taskbarSearch') ? shellButton({
-      cls: 'tb-search',
-      label: 'Search',
-      art: glyph('search', 18),
-      onClick: () => bus.emit('open:search'),
-    }) : null,
+    // Search is a field, not an icon: it is the one taskbar control that says
+    // in words what it does, and leaving it as a magnifier is the single
+    // biggest tell that a taskbar was drawn from memory.
+    prefs.get('taskbarSearch') ? h('button.tb-item.tb-search', {
+      'aria-label': 'Search',
+      onclick: () => bus.emit('open:search'),
+      oncontextmenu: (e) => contextMenu(e, [
+        { label: 'Search box', checked: true, action: () => {} },
+        { label: 'Hide search', action: () => { prefs.set('taskbarSearch', false); build(); } },
+      ]),
+    },
+      h('span.tb-art', glyph('search', 16)),
+      h('span.tb-search-label', 'Search'),
+    ) : null,
     prefs.get('taskbarTaskView') ? shellButton({
       cls: 'tb-taskview',
       label: 'Task view',

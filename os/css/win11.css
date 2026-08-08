@@ -158,15 +158,19 @@
 
 /* Acrylic: a blurred, saturated backdrop plus a luminosity wash. The wash is
    what stops a blur from looking like frosted glass in a stock photo. */
+/* No `position` here: this class is worn by fixed and absolute surfaces alike
+   (the snap picker, the flyouts, the taskbar previews), and a `position` on a
+   two-class selector quietly out-ranks the single-class rule that placed them. */
 :root[data-shell="win11"] .acrylic {
-  position: relative;
   background:
-    linear-gradient(rgba(var(--w-base), 0.72), rgba(var(--w-base), 0.72)),
-    radial-gradient(120% 140% at 50% 0%, rgba(var(--mica-rgb), 0.34), transparent 70%);
-  -webkit-backdrop-filter: blur(38px) saturate(160%);
-  backdrop-filter: blur(38px) saturate(160%);
+    linear-gradient(rgba(var(--w-base), var(--acrylic-a)), rgba(var(--w-base), var(--acrylic-a))),
+    radial-gradient(120% 140% at 50% 0%, rgba(var(--mica-rgb), 0.26), transparent 72%);
+  -webkit-backdrop-filter: blur(60px) saturate(150%);
+  backdrop-filter: blur(60px) saturate(150%);
   box-shadow: var(--shadow-flyout);
 }
+:root[data-shell="win11"][data-theme="dark"] { --acrylic-a: 0.88; }
+:root[data-shell="win11"][data-theme="light"] { --acrylic-a: 0.92; }
 :root[data-shell="win11"][data-mica="off"] .acrylic {
   background: var(--w-solid);
   -webkit-backdrop-filter: none;
@@ -181,20 +185,34 @@
 /* ============================================================================
    WINDOWS
    ========================================================================== */
+/* Mica is not glass. It tints a window from the *wallpaper*, and a window
+   sitting on top of another window still shows that wallpaper tint — never the
+   other window's content. So the base is opaque and the tint is painted in,
+   rather than blurred through: it is both truer to the material and cheaper,
+   since a stack of windows costs no backdrop filters at all. */
 :root[data-shell="win11"] .window {
   border-radius: var(--r-window);
   background:
-    linear-gradient(rgba(var(--w-base), 0.9), rgba(var(--w-base), 0.9)),
-    radial-gradient(130% 120% at 30% -10%, rgba(var(--mica-rgb), 0.4), transparent 62%);
-  -webkit-backdrop-filter: blur(30px) saturate(150%);
-  backdrop-filter: blur(30px) saturate(150%);
-}
-:root[data-shell="win11"][data-mica="off"] .window,
-:root[data-shell="win11"][data-transparency="off"] .window {
-  background: var(--w-solid);
+    linear-gradient(rgba(var(--mica-rgb), var(--mica-a)), rgba(var(--mica-rgb), var(--mica-a))),
+    linear-gradient(var(--w-solid), var(--w-solid));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+:root[data-shell="win11"][data-theme="dark"] { --mica-a: 0.16; }
+:root[data-shell="win11"][data-theme="light"] { --mica-a: 0.09; }
+:root[data-shell="win11"][data-mica="off"] { --mica-a: 0; }
+
+/* The title bar carries most of the tint; the content area is nearly neutral,
+   which is what makes the chrome read as a separate material from the page. */
+:root[data-shell="win11"] .win-bar {
+  background: linear-gradient(rgba(var(--mica-rgb), calc(var(--mica-a) * 0.7)),
+                              rgba(var(--mica-rgb), calc(var(--mica-a) * 0.7)));
+}
+:root[data-shell="win11"] .win-body {
+  background: var(--w-solid);
+}
+:root[data-shell="win11"] .win-body.plain { background: transparent; }
+:root[data-shell="win11"][data-transparency="off"] { --mica-a: 0; }
 
 /* Flush with the screen: a maximised window has square corners, because there
    is nothing behind them to show through. */
@@ -1071,9 +1089,12 @@
 .snap-picker {
   position: fixed;
   z-index: var(--z-panel);
-  display: flex;
-  gap: 8px;
-  padding: 10px;
+  /* Three layouts across, two down — the shape of the real picker, and the
+     reason it reads as a menu of choices rather than a row of buttons. */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px;
   border-radius: var(--r-panel);
   opacity: 0;
   transform: translateY(-6px) scale(0.97);
@@ -1081,39 +1102,54 @@
 }
 .snap-picker.in { opacity: 1; transform: translateY(0) scale(1); }
 
+/* The bar that meets a window dragged to the top edge is the same control laid
+   out in one row, because up there the screen is wide and shallow. */
 .snap-dragbar {
   position: fixed;
-  top: 10px;
+  top: 8px;
   left: 50%;
   z-index: var(--z-panel);
   display: flex;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 8px;
   border-radius: var(--r-panel);
   transform: translate(-50%, -10px);
   opacity: 0;
-  pointer-events: none;
   transition: opacity 140ms linear, transform 160ms var(--e-fluent);
 }
 .snap-dragbar.in { opacity: 1; transform: translate(-50%, 0); }
 
 .sl-tile {
   position: relative;
-  width: 96px;
-  height: 60px;
+  width: 92px;
+  height: 58px;
   border-radius: var(--r-control);
   background: var(--fill);
   box-shadow: inset 0 0 0 1px var(--control-border);
-  pointer-events: auto;
+  overflow: hidden;
+  transition: background-color 90ms linear;
 }
+.snap-picker .sl-tile:hover,
+.snap-dragbar .sl-tile:hover { background: var(--fill-hover); }
+
+/* Each cell is inset by a pixel and a half so the seams between zones are
+   visible: without them a two-pane layout is indistinguishable from a
+   one-pane layout, which defeats the entire point of the picker. */
 .sl-cell {
   position: absolute;
   border-radius: 3px;
-  background: var(--text-3);
-  transition: background-color 90ms linear;
+  background: var(--text-4);
+  box-shadow: inset 0 0 0 1px var(--sep-strong);
+  transform: scale(0.94);
+  transition: background-color 90ms linear, box-shadow 90ms linear;
 }
 .sl-cell:hover,
-.sl-cell.hot { background: var(--accent); }
+.sl-cell.hot {
+  background: rgba(var(--accent-rgb), 0.55);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.95);
+}
+/* Hovering one zone quiets its neighbours, so the choice is unambiguous. */
+.sl-tile:hover .sl-cell:not(:hover):not(.hot) { background: var(--text-4); opacity: 0.55; }
 
 #zone-ghost {
   position: absolute;
@@ -1128,46 +1164,449 @@
 }
 #zone-ghost.on { opacity: 1; }
 
+/* Snap assist fills the space that is left over. It is a dimmed sheet over the
+   free region — not a dialog in the middle of the screen — so the offer is
+   visibly *about* that half of the display. */
 .snap-assist {
   position: absolute;
   z-index: 96;
   display: grid;
-  place-items: center;
+  place-items: stretch;
   transition: transform 160ms var(--e-fluent), width 160ms var(--e-fluent), height 160ms var(--e-fluent);
 }
 .sa-inner {
   width: 100%;
   height: 100%;
-  padding: 16px;
+  padding: 26px 22px;
   border-radius: var(--r-window);
   display: grid;
   align-content: center;
-  gap: 10px;
+  justify-items: center;
+  gap: 18px;
+  /* Dark enough to carry white text over a *light* window: the scrim has to
+     work over whatever happens to be underneath it, and a half-lit grey is the
+     one value that fails at that. */
+  background: rgba(12, 14, 20, 0.62);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   opacity: 0;
-  transform: scale(0.96);
+  transform: scale(0.98);
   transition: opacity 140ms linear, transform 180ms var(--e-fluent);
 }
 .snap-assist.in .sa-inner { opacity: 1; transform: scale(1); }
-.sa-title { font-size: var(--t-sm); color: var(--text-2); text-align: center; }
-.sa-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-height: 100%; }
+.sa-title {
+  font-size: var(--t-md);
+  font-weight: var(--w-semibold);
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.sa-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  /* Cards keep their own height. Stretching them into a height-capped flex line
+     squeezes the title row to nothing, which is subtle enough to look like the
+     label was never rendered at all. */
+  align-items: flex-start;
+  gap: 12px;
+  max-height: 72%;
+  width: 100%;
+}
 .sa-item {
   all: unset;
+  box-sizing: border-box;
   display: grid;
+  grid-template-rows: 1fr auto;
+  align-content: center;
   justify-items: center;
-  gap: 6px;
-  width: 84px;
-  padding: 10px 6px;
+  gap: 8px;
+  /* An explicit height, because a card whose rows can collapse is a card whose
+     label can silently disappear. */
+  width: 168px;
+  height: 116px;
+  padding: 14px 10px 12px;
   border-radius: var(--r-control);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  color: #fff;
   cursor: default;
-  transition: background-color 90ms linear;
+  transition: background-color 90ms linear, box-shadow 90ms linear, transform 120ms var(--e-fluent);
 }
-.sa-item:hover { background: var(--fill-hover); }
-.sa-thumb { display: grid; place-items: center; }
+.sa-item:hover {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.9);
+}
+.sa-item:active { transform: scale(0.98); }
 .sa-name {
-  font-size: var(--t-xs);
-  color: var(--text-2);
+  display: block;
   max-width: 100%;
+  font-size: var(--t-sm);
+  color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ============================================================================
+   THE TASKBAR SEARCH FIELD
+   The one control on the bar that says what it does in words. A bare magnifier
+   is the clearest tell that a taskbar was drawn from memory.
+   ========================================================================== */
+:root[data-shell="win11"] #taskbar .tb-search {
+  width: auto;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 10px;
+  border-radius: 16px;
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  color: var(--text-2);
+}
+:root[data-shell="win11"] #taskbar .tb-search:hover {
+  box-shadow: inset 0 0 0 1px var(--sep-strong);
+  color: var(--text);
+}
+:root[data-shell="win11"] #taskbar .tb-search:active { transform: none; background: var(--fill-active); }
+:root[data-shell="win11"] #taskbar .tb-search .tb-tip { display: none; }
+.tb-search-label { font-size: var(--t-sm); }
+
+/* The start mark keeps its colour even when the rest of the bar is monochrome. */
+:root[data-shell="win11"] .tb-item.tb-start .tb-art { color: #3b7df7; }
+:root[data-shell="win11"][data-theme="dark"] .tb-item.tb-start .tb-art { color: #5aa0ff; }
+
+/* ============================================================================
+   TOASTS
+   Windows notifications rise from the bottom-right corner above the taskbar,
+   and they are cards, not banners across the top of the screen.
+   ========================================================================== */
+:root[data-shell="win11"] #toasts {
+  top: auto;
+  left: auto;
+  right: 12px;
+  bottom: calc(var(--tb-h, 48px) + 12px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  align-items: flex-end;
+}
+:root[data-shell="win11"] .toast {
+  width: 364px;
+  max-width: calc(100vw - 24px);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-panel);
+  background:
+    linear-gradient(rgba(var(--w-base), 0.94), rgba(var(--w-base), 0.94)),
+    radial-gradient(120% 140% at 50% 0%, rgba(var(--mica-rgb), 0.24), transparent 72%);
+  -webkit-backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: blur(40px) saturate(150%);
+  box-shadow: var(--shadow-flyout);
+  animation: win-toast-in 320ms var(--e-fluent);
+}
+@keyframes win-toast-in { from { opacity: 0; transform: translateY(18px); } }
+:root[data-shell="win11"] .toast.out { animation: win-toast-out 160ms var(--e-accel) forwards; }
+@keyframes win-toast-out { to { opacity: 0; transform: translateX(26px); } }
+:root[data-shell="win11"] .toast .to-title { font-weight: var(--w-semibold); }
+:root[data-shell="win11"] .toast .to-time { align-self: flex-start; color: var(--text-3); }
+
+/* ============================================================================
+   DESKTOP ICONS
+   Left-aligned, two-line labels with a shadow so they survive any wallpaper,
+   and a selection that is a soft accent rectangle rather than highlighted text.
+   ========================================================================== */
+:root[data-shell="win11"] .desk-icon {
+  width: 84px;
+  padding: 8px 4px 6px;
+  gap: 4px;
+  border-radius: var(--r-control);
+}
+:root[data-shell="win11"] .desk-icon .di-name {
+  font-size: var(--t-sm);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.5);
+}
+:root[data-shell="win11"][data-wall-tone="light"] .desk-icon .di-name {
+  color: #10131a;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+:root[data-shell="win11"] .desk-icon:hover {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+:root[data-shell="win11"] .desk-icon.selected {
+  background: rgba(var(--accent-rgb), 0.3);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.72);
+}
+:root[data-shell="win11"] .desk-icon.selected .di-name { text-shadow: none; }
+:root[data-shell="win11"] #marquee {
+  border-radius: 0;
+  background: rgba(var(--accent-rgb), 0.2);
+  border: 1px solid rgba(var(--accent-rgb), 0.85);
+}
+
+/* ============================================================================
+   TASK VIEW  (the overview, wearing Windows clothes)
+   Cards in the middle, desktops along the bottom.
+   ========================================================================== */
+:root[data-shell="win11"] #overview {
+  background: rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(48px) saturate(130%);
+  backdrop-filter: blur(48px) saturate(130%);
+}
+/* The desktops strip belongs at the bottom here, and the strip is a relative
+   flex item — offsetting it with `bottom` would shift it off the top of the
+   screen rather than move it down. Reversing the column is the honest way. */
+:root[data-shell="win11"] #overview {
+  flex-direction: column-reverse;
+  padding-bottom: calc(var(--tb-h, 48px) + 6px);
+}
+:root[data-shell="win11"] #overview .ov-spaces {
+  gap: 16px;
+  padding: 12px 20px 26px;
+}
+:root[data-shell="win11"] #overview .ov-stage { padding: 30px 40px 0; }
+:root[data-shell="win11"] .ov-space {
+  width: 168px;
+  height: 96px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--edge-ring), 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+:root[data-shell="win11"] .ov-space.on {
+  box-shadow: 0 0 0 2px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+/* Desktop names sit *below* their thumbnail here, which means the thumbnail
+   has to stop clipping its children. */
+:root[data-shell="win11"] .ov-space { overflow: visible; }
+:root[data-shell="win11"] .ovs-label {
+  top: auto;
+  bottom: -24px;
+  left: 0;
+  right: 0;
+  padding: 0;
+  background: none;
+  text-align: center;
+  font-size: var(--t-sm);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+:root[data-shell="win11"] .ov-spaces { padding-bottom: 42px; }
+
+/* The candidate cards in snap assist: icon over a title, both legible on the
+   dimmed scrim. */
+.sa-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+:root[data-shell="win11"] .ov-add {
+  width: 168px;
+  height: 96px;
+  border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+:root[data-shell="win11"] .ovt-label {
+  font-size: var(--t-sm);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+:root[data-shell="win11"] .window.ov-staged {
+  box-shadow: 0 0 0 1px var(--edge-ring), 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+/* ============================================================================
+   ALT+TAB
+   ========================================================================== */
+:root[data-shell="win11"] #switcher {
+  gap: 10px;
+  padding: 14px;
+  max-width: min(1120px, 88vw);
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: var(--r-panel);
+  background:
+    linear-gradient(rgba(var(--w-base), var(--acrylic-a)), rgba(var(--w-base), var(--acrylic-a))),
+    radial-gradient(120% 140% at 50% 0%, rgba(var(--mica-rgb), 0.26), transparent 72%);
+  -webkit-backdrop-filter: blur(60px) saturate(150%);
+  backdrop-filter: blur(60px) saturate(150%);
+  box-shadow: var(--shadow-flyout);
+}
+:root[data-shell="win11"] .sw-item {
+  width: 196px;
+  gap: 0;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--sep);
+}
+:root[data-shell="win11"] .sw-item.on {
+  background: var(--fill-active);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+:root[data-shell="win11"] .sw-item svg { margin: 24px auto 16px; }
+:root[data-shell="win11"] .sw-name {
+  display: block;
+  padding: 7px 10px;
+  background: rgba(var(--w-alt), 0.72);
+  box-shadow: inset 0 1px 0 var(--sep);
+  font-size: var(--t-sm);
+  color: var(--text);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   SESSION — boot, lock
+   ========================================================================== */
+:root[data-shell="win11"] .boot { background: #000; }
+:root[data-shell="win11"] .boot .mark { color: #f2f2f5; }
+:root[data-shell="win11"] .boot .bar { display: none; }
+:root[data-shell="win11"] .boot .status {
+  bottom: 19%;
+  font-size: var(--t-md);
+  color: rgba(255, 255, 255, 0.74);
+}
+
+/* Six dots chasing each other round a circle: one keyframe, six delays. */
+.boot-spinner { position: relative; width: 46px; height: 46px; margin-top: 72px; }
+.boot-spinner i { position: absolute; inset: 0; animation: boot-orbit 1.7s linear infinite; }
+.boot-spinner i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-left: -2.25px;
+  border-radius: 50%;
+  background: #fff;
+}
+.boot-spinner i:nth-child(1) { animation-delay: 0s; }
+.boot-spinner i:nth-child(2) { animation-delay: -0.13s; }
+.boot-spinner i:nth-child(3) { animation-delay: -0.26s; }
+.boot-spinner i:nth-child(4) { animation-delay: -0.39s; }
+.boot-spinner i:nth-child(5) { animation-delay: -0.52s; }
+.boot-spinner i:nth-child(6) { animation-delay: -0.65s; }
+@keyframes boot-orbit { to { transform: rotate(360deg); } }
+
+/* The lock screen's clock is the picture's caption: low, left, and large. */
+:root[data-shell="win11"] .lk-clock {
+  position: absolute;
+  top: auto;
+  left: 6vw;
+  bottom: 21vh;
+  font-size: 84px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.55);
+}
+:root[data-shell="win11"] .lk-date {
+  position: absolute;
+  top: auto;
+  left: 6vw;
+  bottom: calc(21vh - 36px);
+  font-size: 22px;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+:root[data-shell="win11"] .lk-user {
+  gap: 14px;
+  padding: 26px 34px 30px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.26);
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  backdrop-filter: blur(30px) saturate(140%);
+}
+:root[data-shell="win11"] .lk-name { font-size: 24px; font-weight: var(--w-semibold); }
+:root[data-shell="win11"] .lk-field { border-radius: 4px; }
+:root[data-shell="win11"] .lk-tools { right: 3vw; bottom: 3vh; }
+
+/* ============================================================================
+   CONTROLS
+   ========================================================================== */
+:root[data-shell="win11"] .scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+:root[data-shell="win11"] .scroll::-webkit-scrollbar-thumb { border-radius: 6px; border: 4px solid transparent; }
+
+/* Fluent focus: a light ring with a dark keyline, so it reads on any surface. */
+:root[data-shell="win11"] :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.45);
+}
+:root[data-shell="win11"][data-theme="light"] :focus-visible {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.72);
+}
+
+/* Toggles become Fluent pills: an outlined capsule that fills with the accent. */
+:root[data-shell="win11"] .switch {
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-2);
+}
+:root[data-shell="win11"] .switch::after {
+  top: 4px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  background: var(--text);
+}
+:root[data-shell="win11"] .switch[aria-checked="true"] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+:root[data-shell="win11"] .switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+  background: var(--accent-text);
+}
+
+:root[data-shell="win11"] .sheet .sh-title { font-size: 20px; font-weight: var(--w-semibold); }
+:root[data-shell="win11"] .btn { min-height: 32px; box-shadow: inset 0 0 0 1px var(--control-border); }
+:root[data-shell="win11"] .btn.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* ============================================================================
+   COMPACT — a phone keeps the essentials
+   ========================================================================== */
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1024px) {
+  :root[data-shell="win11"] { --tb-tile: 44px; }
+  :root[data-shell="win11"] #taskbar .tb-search { width: 44px; padding: 0; justify-items: center; }
+  :root[data-shell="win11"] .tb-search-label { display: none; }
+  :root[data-shell="win11"] #taskbar .tb-widgets,
+  :root[data-shell="win11"] #taskbar .tb-tray-more { display: none; }
+  :root[data-shell="win11"] .tb-clock { padding-right: 8px; font-size: var(--t-xs); }
+  :root[data-shell="win11"] #start {
+    width: calc(100vw - 16px);
+    height: calc(100vh - var(--tb-h, 48px) - 20px);
+  }
+  :root[data-shell="win11"] .st-grid { grid-template-columns: repeat(4, 1fr); }
+  :root[data-shell="win11"] .st-reco { grid-template-columns: 1fr; }
+  :root[data-shell="win11"] .flyout,
+  :root[data-shell="win11"] .flyout[data-corner="left"] { left: 8px; right: 8px; width: auto; }
+  :root[data-shell="win11"] .tb-preview { display: none; }
+  :root[data-shell="win11"] .lk-clock { font-size: 56px; }
+}
+
+/* A focus ring belongs on things you activate, not on things you type into: a
+   Fluent text field shows a 2px accent underline instead, and the hard ring
+   over a search box is one of the loudest wrong notes in a copied look. */
+:root[data-shell="win11"] input:focus-visible,
+:root[data-shell="win11"] textarea:focus-visible,
+:root[data-shell="win11"] [contenteditable]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+:root[data-shell="win11"] .st-field:focus-visible { outline: none; }

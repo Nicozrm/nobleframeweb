@@ -12,6 +12,7 @@
 
 import { h, fill, on, clamp, drag } from '../core/dom.js';
 import { bus } from '../core/bus.js';
+import { isWin } from '../core/store.js';
 import { glyph } from '../core/icons.js';
 import { play } from '../core/sound.js';
 import { wm } from './windows.js';
@@ -49,7 +50,7 @@ function layoutWindows() {
   const area = { x: stageRect.left, y: stageRect.top, w: stageRect.width - 20, h: stageRect.height - 20 };
 
   if (!wins.length) {
-    fill(stageEl, h('div.ov-empty', 'No windows on this space'));
+    fill(stageEl, h('div.ov-empty', isWin() ? 'No open windows' : 'No windows on this space'));
     return;
   }
 
@@ -95,9 +96,9 @@ function renderSpaces() {
       onpointerenter: (e) => e.currentTarget.classList.add('hovering'),
       onpointerleave: (e) => e.currentTarget.classList.remove('hovering'),
     },
-      h('div.ovs-label', 'Space ' + (i + 1)),
+      h('div.ovs-label', (isWin() ? 'Desktop ' : 'Space ') + (i + 1)),
       count > 1 ? h('button.ovs-close', {
-        'aria-label': 'Close space ' + (i + 1),
+        'aria-label': (isWin() ? 'Close desktop ' : 'Close space ') + (i + 1),
         onclick: (e) => { e.stopPropagation(); wm.removeSpace(i); refresh(); },
       }, glyph('x', 10, { weight: 2.4 })) : null,
     );
@@ -106,7 +107,7 @@ function renderSpaces() {
 
   if (count < 6) {
     kids.push(h('div.ov-add', {
-      'aria-label': 'Add space',
+      'aria-label': isWin() ? 'New desktop' : 'Add space',
       onclick: () => { wm.addSpace(); refresh(); play('snap'); },
     }, glyph('plus', 22)));
   }

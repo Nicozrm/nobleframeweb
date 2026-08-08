@@ -7,7 +7,7 @@
 
 import { h, fill, on, clamp, drag } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs, vault } from '../core/store.js';
+import { prefs, vault, isWin } from '../core/store.js';
 import { fileIcon } from '../core/icons.js';
 import { play } from '../core/sound.js';
 import { fs } from '../core/fs.js';
@@ -35,8 +35,10 @@ function autoPosition(index) {
   const rows = Math.max(1, Math.floor((window.innerHeight - 26 - 90) / CELL_H));
   const col = Math.floor(index / rows);
   const row = index % rows;
+  // The two shells fill from opposite corners, and getting this backwards is
+  // one of those details that reads as wrong before you can say why.
   return {
-    x: window.innerWidth - CELL_W - 10 - col * CELL_W,
+    x: isWin() ? 6 + col * CELL_W : window.innerWidth - CELL_W - 10 - col * CELL_W,
     y: TOP + row * CELL_H,
   };
 }
@@ -239,6 +241,7 @@ export function initDesktop() {
   render();
   fs.onChange(render);
   prefs.on('showDesktopIcons', render);
+  prefs.on('shell', () => { positions = {}; savePositions(); render(); });
   on(window, 'resize', render);
 
   on(deskEl, 'pointerdown', onDeskPointerDown);

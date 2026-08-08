@@ -8,7 +8,7 @@
 
 import { h, fill, on, sleep } from '../core/dom.js';
 import { bus } from '../core/bus.js';
-import { prefs, vault } from '../core/store.js';
+import { prefs, vault, isWin } from '../core/store.js';
 import { glyph, avatar } from '../core/icons.js';
 import { play, unlock as unlockAudio } from '../core/sound.js';
 import { wallpaperThumb } from './wallpaper.js';
@@ -34,12 +34,16 @@ export async function runBoot() {
   if (!prefs.get('bootAnimation') || recent) return finishBoot({ quick: true });
 
   const barFill = h('i');
-  const status = h('div.status', BOOT_STEPS[0]);
+  const status = h('div.status', isWin() ? 'Starting…' : BOOT_STEPS[0]);
   const mark = h('div.mark', { style: { color: '#f2f2f5' } }, glyph('omega', 88, { weight: 1.6 }));
 
   const screen = h('div.boot', { onclick: () => finishBoot({ quick: true }) },
     mark,
-    h('div.bar', barFill),
+    // A ring of dots rather than a bar: Windows does not tell you how far
+    // through it is, it just tells you it is working.
+    isWin()
+      ? h('div.boot-spinner', h('i'), h('i'), h('i'), h('i'), h('i'), h('i'))
+      : h('div.bar', barFill),
     status,
   );
   fill(host, screen);
@@ -47,7 +51,7 @@ export async function runBoot() {
 
   let progress = 0;
   for (let i = 0; i < BOOT_STEPS.length; i++) {
-    status.textContent = BOOT_STEPS[i];
+    if (!isWin()) status.textContent = BOOT_STEPS[i];
     const target = ((i + 1) / BOOT_STEPS.length) * 100;
     while (progress < target) {
       progress = Math.min(target, progress + 4 + Math.random() * 8);
@@ -181,6 +185,9 @@ export async function restart() {
   host.classList.remove('hidden');
   fill(host, h('div.boot',
     h('div.mark', { style: { color: '#f2f2f5' } }, glyph('omega', 88, { weight: 1.6 })),
+    isWin()
+      ? h('div.boot-spinner', h('i'), h('i'), h('i'), h('i'), h('i'), h('i'))
+      : null,
     h('div.status', 'Restarting…'),
   ));
   await sleep(1400);

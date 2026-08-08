@@ -9,6 +9,7 @@
 import { h, fill, on } from '../core/dom.js';
 import { appIcon } from '../core/icons.js';
 import { play } from '../core/sound.js';
+import { isWin } from '../core/store.js';
 import { registry } from '../apps/registry.js';
 import { wm } from './windows.js';
 
@@ -17,13 +18,29 @@ let order = [];
 let index = 0;
 let releaseOff = null;
 
-/** Apps that currently have windows, most-recently-used first. */
-function runningApps() {
+/**
+ * What the switcher walks through. The two shells disagree about this, and it
+ * is not a detail: ⌘Tab moves between *applications* and shows one card per
+ * app, while Alt+Tab moves between *windows* and shows every window it can
+ * reach, titles and all.
+ */
+function switchList() {
+  const recent = wm.allWindows().slice().reverse();
+
+  if (isWin()) {
+    return recent.map((win) => ({
+      id: win.appId,
+      win,
+      def: registry[win.appId],
+      label: win.title,
+    }));
+  }
+
   const seen = new Map();
-  wm.allWindows().slice().reverse().forEach((w) => {
-    if (!seen.has(w.appId)) seen.set(w.appId, w);
-  });
-  return Array.from(seen.entries()).map(([id, win]) => ({ id, win, def: registry[id] }));
+  recent.forEach((w) => { if (!seen.has(w.appId)) seen.set(w.appId, w); });
+  return Array.from(seen.entries()).map(([id, win]) => ({
+    id, win, def: registry[id], label: registry[id]?.name || id,
+  }));
 }
 
 function render() {
@@ -33,7 +50,7 @@ function render() {
       onclick: () => commit(),
     },
       appIcon(entry.id, 66),
-      h('span.sw-name', entry.def?.name || entry.id),
+      h('span.sw-name', entry.label || entry.def?.name || entry.id),
     )));
 }
 
@@ -44,7 +61,7 @@ export function step(delta, { windowsOfApp = false } = {}) {
   if (windowsOfApp) return cycleWindows(delta);
 
   if (!el) {
-    order = runningApps();
+    order = switchList();
     if (order.length < 2) {
       // Nothing to switch between — just raise whatever there is.
       if (order.length === 1) wm.focus(order[0].win);
@@ -93,7 +110,7 @@ export function quitHighlighted() {
   const entry = order[index];
   if (!entry) return;
   wm.closeApp(entry.id);
-  order = runningApps();
+  order = switchList();
   if (!order.length) return close();
   index = Math.min(index, order.length - 1);
   render();

@@ -72,37 +72,125 @@ export const WALLPAPERS = [
   },
 
   /* ---- Bloom: the pair the Windows-style shell opens on --------------------
-     A lit centre with petals of light folding away from it. Built out of one
-     radial core and two conic sweeps at different angles, so the overlaps make
-     the soft creases — there is no photograph and no image file involved. */
+     These two are painted rather than declared. A CSS conic gradient cannot
+     close on itself without leaving a seam at 0°, and axis-aligned radial
+     gradients cannot be rotated — so the petals are drawn on a canvas, where
+     each one can be rotated, stretched and added with `lighter` compositing.
+     See `paintBloom` below. Nothing here is a photograph. */
   {
     id: 'bloom', name: 'Bloom', tone: 'dark', accentHint: 'azur',
-    css: `radial-gradient(38% 34% at 50% 47%, rgba(184,226,255,.55), rgba(120,186,255,.18) 48%, transparent 72%),
-          conic-gradient(from 196deg at 50% 48%,
-            rgba(58,120,238,.50), rgba(24,58,168,0) 22%,
-            rgba(128,92,232,.44) 44%, rgba(18,40,140,0) 66%,
-            rgba(62,146,255,.46) 86%, rgba(24,58,168,0)),
-          conic-gradient(from 24deg at 50% 52%,
-            rgba(96,196,255,.34), rgba(12,30,110,0) 26%,
-            rgba(70,110,240,.32) 54%, rgba(12,30,110,0) 82%),
-          radial-gradient(130% 120% at 50% 128%, rgba(3,8,26,.94), transparent 58%),
-          linear-gradient(162deg, #061029, #030815 58%, #01030c)`,
+    paint: (g, w, hgt) => paintBloom(g, w, hgt, 'dark'),
+    css: 'linear-gradient(162deg, #061029, #030815 58%, #01030c)',
     aurora: '132,190,255',
     mica: '40,62,116',
   },
   {
     id: 'bloomLight', name: 'Bloom Light', tone: 'light', accentHint: 'azur',
-    css: `radial-gradient(36% 32% at 50% 46%, rgba(255,255,255,.96), rgba(214,236,255,.5) 50%, transparent 74%),
-          conic-gradient(from 196deg at 50% 48%,
-            rgba(126,178,255,.46), rgba(226,238,252,0) 24%,
-            rgba(178,164,246,.40) 46%, rgba(226,238,252,0) 68%,
-            rgba(140,200,255,.44) 88%, rgba(226,238,252,0)),
-          radial-gradient(130% 120% at 50% 126%, rgba(178,198,228,.68), transparent 60%),
-          linear-gradient(160deg, #eef4fd, #dfe8f6 58%, #cdd9ec)`,
+    paint: (g, w, hgt) => paintBloom(g, w, hgt, 'light'),
+    css: 'linear-gradient(160deg, #eef4fd, #dfe8f6 58%, #cdd9ec)',
     aurora: '255,255,255',
     mica: '206,222,244',
   },
 ];
+
+/* ---------------------------------------------------------------------------
+   The bloom painter
+
+   A bright core with petals of light folding outward from it. Each petal is a
+   radial gradient drawn into a rotated, non-uniformly scaled space, so it comes
+   out as a long soft blade rather than a circle; `lighter` compositing makes
+   the overlaps brighten the way real light does, which is what keeps the middle
+   from looking like a flat blob.
+
+   Deterministic: the same wallpaper paints identically every time, on every
+   device, because nothing here reads a clock or a random number.
+   -------------------------------------------------------------------------*/
+/* A petal: [angle°, distance from centre, half-length, half-width, colour, alpha].
+   Distances and radii are fractions of the longer screen edge.
+
+   Broad overlapping shapes, not rays. Each petal is an ellipse with a plateau
+   of colour and a soft rim, laid down with `lighter` compositing — so where two
+   petals cross, the overlap brightens and a crease appears on its own. That
+   layered-fabric quality is the whole effect; thin rays read as a lens flare
+   and a single wide gradient reads as a spotlight. */
+const PETALS = [
+  [-116, 0.20, 0.30, 0.150, '108,178,255', 0.20],
+  [-74, 0.24, 0.36, 0.125, '78,138,248', 0.18],
+  [-34, 0.19, 0.27, 0.165, '144,150,255', 0.16],
+  [6, 0.25, 0.34, 0.135, '86,158,252', 0.17],
+  [48, 0.18, 0.25, 0.150, '120,196,255', 0.15],
+  [96, 0.23, 0.31, 0.120, '100,120,242', 0.13],
+  [146, 0.17, 0.23, 0.140, '164,158,255', 0.12],
+  [-158, 0.22, 0.28, 0.115, '92,168,250', 0.14],
+];
+
+function paintBloom(g, w, hgt, tone) {
+  const light = tone === 'light';
+  const cx = w * 0.5;
+  const cy = hgt * 0.5;
+  const span = Math.max(w, hgt);
+
+  const base = g.createLinearGradient(0, 0, w * 0.3, hgt);
+  if (light) {
+    base.addColorStop(0, '#e9f0fa');
+    base.addColorStop(0.55, '#d9e4f3');
+    base.addColorStop(1, '#c2d0e6');
+  } else {
+    base.addColorStop(0, '#050c1e');
+    base.addColorStop(0.55, '#020713');
+    base.addColorStop(1, '#010309');
+  }
+  g.fillStyle = base;
+  g.fillRect(0, 0, w, hgt);
+
+  g.globalCompositeOperation = 'lighter';
+
+  for (const [deg, dist, rx, ry, rgb, alpha] of PETALS) {
+    const a = light ? alpha * 0.8 : alpha;
+    const rad = (deg * Math.PI) / 180;
+    g.save();
+    g.translate(cx + Math.cos(rad) * span * dist, cy + Math.sin(rad) * span * dist);
+    g.rotate(rad);
+    g.scale(1, (ry * span) / (rx * span));
+    const r = rx * span;
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    rg.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`);
+    rg.addColorStop(0.5, `rgba(${rgb},${(a * 0.82).toFixed(3)})`);
+    rg.addColorStop(0.82, `rgba(${rgb},${(a * 0.3).toFixed(3)})`);
+    rg.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  // The core, small and quick to fall away: a wide one reads as a spotlight.
+  const core = g.createRadialGradient(cx, cy, 0, cx, cy, span * 0.17);
+  const hot = light ? '255,255,255' : '212,238,255';
+  core.addColorStop(0, `rgba(${hot},${light ? 0.9 : 0.8})`);
+  core.addColorStop(0.22, `rgba(${light ? '234,244,255' : '138,196,255'},${light ? 0.36 : 0.3})`);
+  core.addColorStop(1, `rgba(${hot},0)`);
+  g.fillStyle = core;
+  g.fillRect(0, 0, w, hgt);
+
+  g.globalCompositeOperation = 'source-over';
+
+  // Pull the frame back down, or the light reaches the corners and the picture
+  // stops having a subject.
+  const vign = g.createRadialGradient(cx, cy, span * 0.24, cx, cy, span * 0.78);
+  vign.addColorStop(0, 'rgba(0,0,0,0)');
+  vign.addColorStop(0.6, light ? 'rgba(104,124,156,0.12)' : 'rgba(0,0,0,0.34)');
+  vign.addColorStop(1, light ? 'rgba(88,108,142,0.4)' : 'rgba(0,0,0,0.8)');
+  g.fillStyle = vign;
+  g.fillRect(0, 0, w, hgt);
+
+  const floor = g.createLinearGradient(0, hgt * 0.6, 0, hgt);
+  floor.addColorStop(0, 'rgba(0,0,0,0)');
+  floor.addColorStop(1, light ? 'rgba(110,130,164,0.26)' : 'rgba(0,0,0,0.5)');
+  g.fillStyle = floor;
+  g.fillRect(0, 0, w, hgt);
+}
 
 let layerA = null;
 let layerB = null;
@@ -210,7 +298,15 @@ export function setWallpaper(index, { animate = true } = {}) {
 
   const incoming = usingA ? layerB : layerA;
   const outgoing = usingA ? layerA : layerB;
-  incoming.style.background = wp.css;
+  if (wp.paint) {
+    // A painted wallpaper is rendered once at the display size and kept as an
+    // image. Re-rendering per frame would be pointless — it never moves.
+    incoming.style.background = wp.css;
+    incoming.style.backgroundImage = `url(${renderWallpaper(wp)})`;
+  } else {
+    incoming.style.backgroundImage = '';
+    incoming.style.background = wp.css;
+  }
   incoming.style.transition = animate ? '' : 'none';
 
   // Force a style flush so the transition actually runs.
@@ -219,11 +315,24 @@ export function setWallpaper(index, { animate = true } = {}) {
   outgoing.classList.remove('on');
   usingA = !usingA;
 
-  startAurora(wp.aurora);
+  if (wp.paint) stopAurora(); else startAurora(wp.aurora);
   setBarContrast(wp.tone === 'light');
   document.documentElement.dataset.wallTone = wp.tone;
   applyMica(wp);
   prefs.set('wallpaper', current);
+}
+
+/** Render a painted wallpaper at (roughly) display resolution, capped so a very
+    large or very dense screen cannot ask for an absurd bitmap. */
+function renderWallpaper(wp, w = window.innerWidth, hgt = window.innerHeight) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = Math.max(640, Math.min(3200, Math.round(w * dpr)));
+  const ch = Math.max(400, Math.min(2000, Math.round(hgt * dpr)));
+  const c = document.createElement('canvas');
+  c.width = cw;
+  c.height = ch;
+  wp.paint(c.getContext('2d'), cw, ch);
+  return c.toDataURL('image/png');
 }
 
 /* ---------------------------------------------------------------------------
@@ -249,6 +358,12 @@ export function wallpaperThumb(index = current, w = 320, h = 200) {
   c.width = w;
   c.height = h;
   const g = c.getContext('2d');
+
+  // A painted wallpaper has an exact answer; use it rather than an impression.
+  if (wp.paint) {
+    wp.paint(g, w, h);
+    return c.toDataURL('image/png');
+  }
 
   // Canvas cannot parse CSS gradient syntax, so thumbnails are approximated
   // from the same palette: a base ramp plus two soft accent pools.
@@ -292,17 +407,33 @@ export function initWallpaper() {
   setWallpaper(Number(prefs.get('wallpaper')) || 0, { animate: false });
 
   prefs.on('wallpaperMotion', () => {
-    if (prefs.get('wallpaperMotion')) startAurora(currentWallpaper().aurora);
+    const wp = currentWallpaper();
+    if (prefs.get('wallpaperMotion') && !wp.paint) startAurora(wp.aurora);
     else stopAurora();
   });
   prefs.on('motion', () => {
     stopAurora();
-    startAurora(currentWallpaper().aurora);
+    const wp = currentWallpaper();
+    if (!wp.paint) startAurora(wp.aurora);
+  });
+
+  // A painted wallpaper is a bitmap, so a resized window needs a new one —
+  // debounced, because a drag-resize fires this continuously.
+  let repaint = 0;
+  window.addEventListener('resize', () => {
+    const wp = currentWallpaper();
+    if (!wp.paint) return;
+    clearTimeout(repaint);
+    repaint = setTimeout(() => {
+      const layer = usingA ? layerA : layerB;
+      layer.style.backgroundImage = `url(${renderWallpaper(wp)})`;
+    }, 260);
   });
 
   // Stop burning frames while the tab is hidden.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopAurora();
-    else startAurora(currentWallpaper().aurora);
+    const wp = currentWallpaper();
+    if (document.hidden || wp.paint) stopAurora();
+    else startAurora(wp.aurora);
   });
 }

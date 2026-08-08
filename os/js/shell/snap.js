@@ -72,8 +72,8 @@ export function openPicker(win, anchor) {
   pickerFor = win;
 
   picker = h('div.snap-picker.acrylic', {
-    onpointerenter: () => clearTimeout(picker?._leave),
-    onpointerleave: () => scheduleClose(),
+    onpointerenter: cancelClose,
+    onpointerleave: () => scheduleClose(220),
   },
     ...availableLayouts().map((layout) => layoutTile(layout, {
       onPreview: (zone) => preview(zone),
@@ -87,7 +87,7 @@ export function openPicker(win, anchor) {
   const r = anchor.getBoundingClientRect();
   const w = picker.offsetWidth;
   picker.style.left = Math.round(clamp(r.left + r.width / 2 - w / 2, 8, window.innerWidth - w - 8)) + 'px';
-  picker.style.top = Math.round(r.bottom + 6) + 'px';
+  picker.style.top = Math.round(r.bottom) + 'px';
   requestAnimationFrame(() => picker?.classList.add('in'));
 
   picker._off = [
@@ -99,10 +99,18 @@ export function openPicker(win, anchor) {
   return picker;
 }
 
-function scheduleClose() {
+/* Closing is deliberately slow to trigger. The pointer has to travel from the
+   maximise button into the flyout, and on the way it crosses the window's own
+   title bar — a short fuse there would snatch the picker away mid-reach, which
+   is the single most common way this control is got wrong. */
+function scheduleClose(delay = 520) {
   if (!picker) return;
   clearTimeout(picker._leave);
-  picker._leave = setTimeout(() => { closePicker(); hidePreview(); }, 260);
+  picker._leave = setTimeout(() => { closePicker(); hidePreview(); }, delay);
+}
+
+function cancelClose() {
+  if (picker) clearTimeout(picker._leave);
 }
 
 export function closePicker() {
@@ -228,7 +236,9 @@ export function openAssist(win, zone) {
       height: r.h + 'px',
     },
   },
-    h('div.sa-inner.acrylic',
+    // Its own material, not the shared acrylic: this sheet is a dimmed scrim
+    // over the free half of the screen, not a light panel floating on it.
+    h('div.sa-inner',
       h('div.sa-title', 'Fill this space'),
       h('div.sa-grid.scroll', ...list.map((other) => h('button.sa-item', {
         onclick: () => {
@@ -251,8 +261,11 @@ export function openAssist(win, zone) {
   assist._off = [
     on(window, 'keydown', (e) => { if (e.key === 'Escape') closeAssist(); }, true),
     on(window, 'pointerdown', (e) => { if (!assist?.contains(e.target)) closeAssist(); }, true),
-    bus.on('win:snap', () => closeAssist()),
   ];
+  // Note: no 'win:snap' subscription here. This function runs *from* that
+  // event, and a listener added while the bus is iterating its own set is
+  // still visited in the same pass — the panel would close itself the
+  // instant it opened. The next snap closes it via openAssist() instead.
   // It is an offer, not a modal: it steps aside on its own.
   assist._timer = setTimeout(closeAssist, 7000);
 }
@@ -319,9 +332,11 @@ export function initSnap() {
   let armTimer = 0;
   on(document, 'pointerover', (e) => {
     const btn = e.target.closest?.('.cap.max');
+    const inPicker = !!e.target.closest?.('.snap-picker');
+    if (btn || inPicker) cancelClose();
     clearTimeout(armTimer);
     if (!btn) {
-      if (picker && !e.target.closest?.('.snap-picker')) scheduleClose();
+      if (picker && !inPicker) scheduleClose();
       return;
     }
     if (!isWin() || !prefs.get('snapLayouts')) return;

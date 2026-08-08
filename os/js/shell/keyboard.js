@@ -108,7 +108,32 @@ function winBinding(e) {
   return false;
 }
 
+/* ---------------------------------------------------------------------------
+   The Windows key on its own opens Start — but only if it was a *lone* press.
+   Holding it as a modifier for anything else must not leave Start open behind
+   the shortcut, so the press is armed on keydown and disarmed the moment any
+   other key or a pointer joins in.
+   -------------------------------------------------------------------------*/
+let loneWin = false;
+
+function initStartKey() {
+  on(window, 'keydown', (e) => {
+    if (e.key === 'Meta') { loneWin = !e.altKey && !e.ctrlKey && !e.shiftKey; return; }
+    loneWin = false;
+  }, true);
+  on(window, 'keyup', (e) => {
+    if (e.key !== 'Meta') return;
+    if (!loneWin || !isWin()) { loneWin = false; return; }
+    loneWin = false;
+    bus.emit('open:start');
+  }, true);
+  on(window, 'pointerdown', () => { loneWin = false; }, true);
+  on(window, 'blur', () => { loneWin = false; });
+}
+
 export function initKeyboard() {
+  initStartKey();
+
   on(window, 'keydown', (e) => {
     if (isWin() && winBinding(e)) return;
 

@@ -202,6 +202,25 @@ const CAP = {
   close: '<path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5"/>',
 };
 
+/**
+ * The mark on the Start button: four panes with a hairline gap, drawn solid so
+ * it holds up at 20px where a stroked glyph would go grey and vanish. Four
+ * squares on a 2x2 grid is the oldest idea in a window manager; this one is
+ * drawn to our own radius and spacing.
+ */
+export function startMark(size = 20) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.display = 'block';
+  const pane = (x, y) =>
+    `<rect x="${x}" y="${y}" width="8.4" height="8.4" rx="1.1" fill="currentColor"/>`;
+  svg.innerHTML = pane(1.2, 1.2) + pane(10.4, 1.2) + pane(1.2, 10.4) + pane(10.4, 10.4);
+  return svg;
+}
+
 export function captionGlyph(kind, size = 10) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 10 10');
@@ -273,6 +292,14 @@ const TILES = {
 /* Wallpaper thumbnails and the calendar tile need dated/dynamic content, so
    those are built by dedicated functions below. */
 
+/* Every icon instance needs its own gradient ids. SVG references resolve
+   document-wide, so two icons sharing an id means the second paints with the
+   first one's gradient — and when that first instance leaves the DOM, whatever
+   still points at it simply stops painting. That is why icons could look right
+   until an unrelated panel closed. */
+let idSeq = 0;
+const nextId = (base) => base + '-' + (idSeq++).toString(36);
+
 function gradientDefs(id, from, to) {
   return `
     <linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1">
@@ -302,7 +329,7 @@ export function appIcon(id, size = 56) {
 
   if (!spec) {
     // Unknown app: a neutral tile with the first letter. Never render nothing.
-    const uidn = Math.random().toString(36).slice(2, 7);
+    const uidn = nextId('gen');
     svg.innerHTML = `
       <defs>${gradientDefs(uidn, '#9aa1ad', '#5b626e')}</defs>
       <path d="${SQUIRCLE}" fill="url(#g${uidn})"/>
@@ -314,7 +341,7 @@ export function appIcon(id, size = 56) {
     return svg;
   }
 
-  const key = id.replace(/[^a-z0-9]/gi, '');
+  const key = nextId(id.replace(/[^a-z0-9]/gi, '') || 'app');
   const markPath = G[spec.mark] || G.file;
   const scale = 52 / 24;
   const off = (100 - 52) / 2;
@@ -334,6 +361,7 @@ export function appIcon(id, size = 56) {
 
 /** The calendar tile shows the real date — a small thing people notice. */
 function calendarIcon(size = 56) {
+  const clip = nextId('calclip');
   const now = new Date();
   const day = now.getDate();
   const wd = now.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase();
@@ -345,9 +373,9 @@ function calendarIcon(size = 56) {
   svg.style.display = 'block';
   svg.innerHTML = `
     <defs>
-      <clipPath id="calclip"><path d="${SQUIRCLE}"/></clipPath>
+      <clipPath id="${clip}"><path d="${SQUIRCLE}"/></clipPath>
     </defs>
-    <g clip-path="url(#calclip)">
+    <g clip-path="url(#${clip})">
       <rect width="100" height="100" fill="#fbfbfd"/>
       <rect width="100" height="27" fill="#e2453c"/>
       <text x="50" y="15.5" text-anchor="middle" dominant-baseline="central"
@@ -367,6 +395,7 @@ export function avatar(name = 'Ω', size = 84) {
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
   const hue = hash % 360;
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'Ω';
+  const grad = nextId('av');
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('width', size);
@@ -374,12 +403,12 @@ export function avatar(name = 'Ω', size = 84) {
   svg.style.display = 'block';
   svg.innerHTML = `
     <defs>
-      <linearGradient id="av${hash}" x1="0" y1="0" x2="0.4" y2="1">
+      <linearGradient id="${grad}" x1="0" y1="0" x2="0.4" y2="1">
         <stop offset="0" stop-color="hsl(${hue} 62% 62%)"/>
         <stop offset="1" stop-color="hsl(${(hue + 40) % 360} 58% 40%)"/>
       </linearGradient>
     </defs>
-    <circle cx="50" cy="50" r="50" fill="url(#av${hash})"/>
+    <circle cx="50" cy="50" r="50" fill="url(#${grad})"/>
     <text x="50" y="53" text-anchor="middle" dominant-baseline="central"
           font-family="system-ui,sans-serif" font-size="38" font-weight="500"
           fill="#fff" opacity=".95">${initials}</text>`;
@@ -402,11 +431,12 @@ export function fileIcon(name, kind, size = 48) {
   svg.style.display = 'block';
 
   if (kind === 'dir') {
+    const dirGrad = nextId('fd');
     svg.innerHTML = `
-      <defs><linearGradient id="fd" x1="0" y1="0" x2="0" y2="1">
+      <defs><linearGradient id="${dirGrad}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#6fb4ff"/><stop offset="1" stop-color="#2a70dd"/>
       </linearGradient></defs>
-      <path d="M8 30a7 7 0 0 1 7-7h20l7 8h43a7 7 0 0 1 7 7v39a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7Z" fill="url(#fd)"/>
+      <path d="M8 30a7 7 0 0 1 7-7h20l7 8h43a7 7 0 0 1 7 7v39a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7Z" fill="url(#${dirGrad})"/>
       <path d="M8 38h84v3H8Z" fill="rgba(255,255,255,.22)"/>`;
     return svg;
   }
